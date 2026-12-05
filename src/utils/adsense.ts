@@ -117,7 +117,9 @@ export function ensureAdSenseScriptLoaded(clientId: string): boolean {
   const scriptSrc = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(
     normalized
   )}`;
-  const existing = document.querySelector<HTMLScriptElement>('script[data-sukartronics-adsense="true"]');
+  const existing = document.querySelector<HTMLScriptElement>(
+    'script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]'
+  );
   if (existing) {
     if (existing.src === scriptSrc) return true;
     existing.remove();
