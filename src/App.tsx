@@ -21,18 +21,11 @@ import {
   WireConnection,
   WorkspaceConfig,
 } from './types/circuit';
-import {
-  AdBannerId,
-  AdBannerSlotData,
-  DEFAULT_AD_BANNERS,
-  loadAdBanners,
-  saveAdBanners,
-} from './utils/adBannerStorage';
+import { AdBannerSlotData, loadAdBanners } from './utils/adBannerStorage';
 import {
   AdSenseConfig,
   ensureAdSenseScriptLoaded,
   loadAdSenseConfig,
-  saveAdSenseConfig,
 } from './utils/adsense';
 import {
   createSavedProjectRecord,
@@ -81,8 +74,8 @@ export default function App() {
 
   const [isDark, setIsDark] = useState(true);
   const [activeView, setActiveView] = useState<'webpage' | 'workbench'>('webpage');
-  const [adBanners, setAdBanners] = useState<AdBannerSlotData[]>(() => loadAdBanners());
-  const [adsenseConfig, setAdsenseConfig] = useState<AdSenseConfig>(() => loadAdSenseConfig());
+  const adBanners: AdBannerSlotData[] = useMemo(() => loadAdBanners(), []);
+  const adsenseConfig: AdSenseConfig = useMemo(() => loadAdSenseConfig(), []);
 
   // Saved browser localStorage projects state
   const [savedProjects, setSavedProjects] = useState<SavedProject[]>(initialHydration.saved);
@@ -270,85 +263,6 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeView, handleSaveCurrentProject]);
-
-  const handleSaveAdBanner = useCallback(
-    (updated: AdBannerSlotData) => {
-      setAdBanners((prev) => {
-        const next = prev.map((b) => (b.id === updated.id ? updated : b));
-        const ok = saveAdBanners(next);
-        if (!ok) {
-          showToast('error', 'Browser storage is full. Try a smaller banner image.');
-        } else {
-          showToast(
-            'success',
-            updated.published
-              ? `Published Ad Banner ${updated.slotNumber} (${updated.sponsorName})`
-              : `Paused Ad Banner ${updated.slotNumber}`
-          );
-        }
-        return next;
-      });
-    },
-    [showToast]
-  );
-
-  const handleResetAdBanner = useCallback(
-    (id: AdBannerId) => {
-      const def = DEFAULT_AD_BANNERS.find((b) => b.id === id);
-      if (!def) return;
-      setAdBanners((prev) => {
-        const next = prev.map((b) => (b.id === id ? { ...def, updatedAt: new Date().toISOString() } : b));
-        saveAdBanners(next);
-        return next;
-      });
-      showToast('success', `Reset Ad Banner ${def.slotNumber} to default`);
-    },
-    [showToast]
-  );
-
-  const handleTrackAdClick = useCallback((id: AdBannerId) => {
-    setAdBanners((prev) => {
-      const next = prev.map((b) => (b.id === id ? { ...b, clicks: b.clicks + 1 } : b));
-      saveAdBanners(next);
-      return next;
-    });
-  }, []);
-
-  const handleSaveAllAdSense = useCallback(
-    (nextConfig: AdSenseConfig, slotIds: Record<AdBannerId, string>) => {
-      setAdsenseConfig(nextConfig);
-      saveAdSenseConfig(nextConfig);
-      ensureAdSenseScriptLoaded(nextConfig.clientId);
-
-      setAdBanners((prev) => {
-        const next = prev.map((banner) => {
-          const slot = (slotIds[banner.id] || '').trim();
-          if (slot) {
-            return {
-              ...banner,
-              published: true,
-              adMode: 'adsense' as const,
-              adsenseSlotId: slot,
-              updatedAt: new Date().toISOString(),
-            };
-          }
-          return {
-            ...banner,
-            adsenseSlotId: '',
-          };
-        });
-        saveAdBanners(next);
-        return next;
-      });
-
-      const activeSlots = Object.values(slotIds).filter((s) => s.trim().length > 0).length;
-      showToast(
-        'success',
-        `Connected Google AdSense (${nextConfig.clientId}) across ${activeSlots} banner${activeSlots === 1 ? '' : 's'}`
-      );
-    },
-    [showToast]
-  );
 
   const loadWorkspaceIntoWorkbench = useCallback(
     (config: WorkspaceConfig, projectId: string | null) => {
@@ -774,10 +688,6 @@ export default function App() {
           savedProjectsCount={savedProjects.length}
           adBanners={adBanners}
           adsenseConfig={adsenseConfig}
-          onSaveAdBanner={handleSaveAdBanner}
-          onSaveAllAdSense={handleSaveAllAdSense}
-          onResetAdBanner={handleResetAdBanner}
-          onTrackAdClick={handleTrackAdClick}
         />
 
         {toast && (

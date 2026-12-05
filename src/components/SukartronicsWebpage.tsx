@@ -3,10 +3,7 @@ import {
   ArrowRight,
   Cpu,
   Download,
-  Megaphone,
   Moon,
-  PenSquare,
-  SlidersHorizontal,
   Sun,
 } from 'lucide-react';
 import capabilityIcImg from '../assets/images/capability_ic_macro_1796445248783.jpg';
@@ -14,10 +11,9 @@ import heroBenchImg from '../assets/images/hero_sukartronics_bench_1796445248494
 import { COMPONENTS_CATALOG } from '../data/componentsCatalog';
 import { CIRCUIT_PRESETS } from '../data/presets';
 import { ComponentCategory } from '../types/circuit';
-import { AdBannerId, AdBannerSlotData } from '../utils/adBannerStorage';
-import { AdSenseConfig, isValidAdSenseClientId } from '../utils/adsense';
+import { AdBannerSlotData } from '../utils/adBannerStorage';
+import { AdSenseConfig } from '../utils/adsense';
 import { AdBannerSlot } from './AdBannerSlot';
-import { AdPublisherModal } from './AdPublisherModal';
 
 interface SukartronicsWebpageProps {
   isDark: boolean;
@@ -28,10 +24,6 @@ interface SukartronicsWebpageProps {
   savedProjectsCount: number;
   adBanners: AdBannerSlotData[];
   adsenseConfig: AdSenseConfig;
-  onSaveAdBanner: (updated: AdBannerSlotData) => void;
-  onSaveAllAdSense: (config: AdSenseConfig, slotIds: Record<AdBannerId, string>) => void;
-  onResetAdBanner: (id: AdBannerId) => void;
-  onTrackAdClick: (id: AdBannerId) => void;
 }
 
 const CATALOG_TABS: { id: 'all' | ComponentCategory; label: string }[] = [
@@ -52,25 +44,10 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   savedProjectsCount,
   adBanners,
   adsenseConfig,
-  onSaveAdBanner,
-  onSaveAllAdSense,
-  onResetAdBanner,
-  onTrackAdClick,
 }) => {
   const [activeCatalogTab, setActiveCatalogTab] = useState<'all' | ComponentCategory>('all');
-  const [publisherModalOpen, setPublisherModalOpen] = useState(false);
-  const [editingSlotId, setEditingSlotId] = useState<AdBannerId>('ad-banner-1');
-  const [publisherInitialTab, setPublisherInitialTab] = useState<'adsense' | 'custom'>('adsense');
   const [heroImgError, setHeroImgError] = useState(false);
   const [icImgError, setIcImgError] = useState(false);
-
-  const openAdPublisher = (slotId: AdBannerId, openAdSenseTab = true) => {
-    setEditingSlotId(slotId);
-    setPublisherInitialTab(openAdSenseTab ? 'adsense' : 'custom');
-    setPublisherModalOpen(true);
-  };
-
-  const adsenseConnected = isValidAdSenseClientId(adsenseConfig.clientId);
 
   const previewParts = useMemo(() => {
     const list =
@@ -164,12 +141,6 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             >
               Templates
             </a>
-            <a
-              href="#ad-publisher"
-              className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Ad Banners
-            </a>
           </nav>
 
           {/* Zone 3: 1 primary CTA */}
@@ -216,13 +187,12 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   <span>Launch Circuit Workbench</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openAdPublisher('ad-banner-1')}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                <a
+                  href="#templates"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>Manage 3 Ad Banners</span>
-                </button>
+                  <span>Browse Starter Templates</span>
+                </a>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 pt-1">
@@ -285,25 +255,18 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             </div>
             <div className="space-y-1">
               <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                3 Slots
+                170–830
               </p>
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Publishable ad banners integrated for sponsors or ad networks
+                Interactive solderless breadboards with live copper strip tracing
               </p>
             </div>
           </div>
         </section>
 
-        {/* AD BANNER 1: TOP LEADERBOARD (728 x 90) */}
+        {/* AD BANNER 1: TOP LEADERBOARD */}
         <section aria-label="Advertisement Slot 1" className="py-6">
-          {banner1 && (
-            <AdBannerSlot
-              banner={banner1}
-              adsenseConfig={adsenseConfig}
-              onEditBanner={openAdPublisher}
-              onTrackClick={onTrackAdClick}
-            />
-          )}
+          {banner1 && <AdBannerSlot banner={banner1} adsenseConfig={adsenseConfig} />}
         </section>
 
         {/* SECTION 2: CORE CAPABILITIES (Asymmetric Bento Grid) */}
@@ -322,7 +285,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <div className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] overflow-hidden flex flex-col">
               <div className="p-6 sm:p-7 space-y-2.5">
                 <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
-                  01. 200-Part Component Catalog &amp; Live Custom Values
+                  01. {COMPONENTS_CATALOG.length.toLocaleString()}-Part Component Catalog &amp; Live Custom Values
                 </h3>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   Drop Arduino, ESP32, STM32, RP2040, 74HC/CD4000 logic ICs, op-amps, power MOSFETs, sensors, and passives onto the canvas. Select any placed part to edit its exact resistance, capacitance, voltage, clock frequency, or custom board reference tag in real time.
@@ -426,16 +389,9 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
           </div>
         </section>
 
-        {/* AD BANNER 2: MID-PAGE FEATURE BANNER (970 x 250 EDITORIAL BILLBOARD) */}
+        {/* AD BANNER 2: MID-PAGE FEATURE BANNER */}
         <section aria-label="Advertisement Slot 2" className="py-6">
-          {banner2 && (
-            <AdBannerSlot
-              banner={banner2}
-              adsenseConfig={adsenseConfig}
-              onEditBanner={openAdPublisher}
-              onTrackClick={onTrackAdClick}
-            />
-          )}
+          {banner2 && <AdBannerSlot banner={banner2} adsenseConfig={adsenseConfig} />}
         </section>
 
         {/* SECTION 3: INTERACTIVE COMPONENT CATALOG PREVIEW */}
@@ -569,103 +525,9 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
           </div>
         </section>
 
-        {/* SECTION 5: AD BANNER PUBLISHER CONSOLE (Overview of all 3 Ad Slots) */}
-        <section id="ad-publisher" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-            <div className="space-y-2 max-w-2xl">
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                Google AdSense &amp; Banner Manager
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
-                Publish Google AdSense ads across all 3 webpage banners.
-              </h2>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                {adsenseConnected
-                  ? `Connected to Google AdSense publisher ${adsenseConfig.clientId}. Configure slot IDs, download ads.txt, or switch individual banners to custom sponsors anytime.`
-                  : 'Connect your Google AdSense Publisher ID (ca-pub-...) and 3 display ad unit Slot IDs, or paste your AdSense snippet to activate live responsive banners.'}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => openAdPublisher('ad-banner-1', true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{adsenseConnected ? 'Manage Google AdSense' : 'Connect Google AdSense'}</span>
-            </button>
-          </div>
-
-          <div className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] divide-y divide-zinc-200 dark:divide-[#222936]">
-            {adBanners.map((banner) => (
-              <div
-                key={banner.id}
-                className="p-5 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
-              >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
-                    <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      Banner {banner.slotNumber}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{banner.slotTitle}</span>
-                    <span aria-hidden="true">·</span>
-                    <span
-                      className={
-                        banner.adMode === 'adsense'
-                          ? 'text-teal-600 dark:text-teal-400 font-semibold'
-                          : banner.published
-                          ? 'text-amber-600 dark:text-amber-400 font-semibold'
-                          : 'text-zinc-500 dark:text-zinc-400'
-                      }
-                    >
-                      {banner.adMode === 'adsense'
-                        ? 'Google AdSense'
-                        : banner.published
-                        ? 'Custom Sponsor'
-                        : 'Open Slot'}
-                    </span>
-                    {banner.adMode === 'adsense' && banner.adsenseSlotId && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>Slot {banner.adsenseSlotId}</span>
-                      </>
-                    )}
-                  </div>
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                    {banner.adMode === 'adsense'
-                      ? adsenseConnected && banner.adsenseSlotId
-                        ? `Serving Google AdSense responsive unit (${adsenseConfig.clientId} / ${banner.adsenseSlotId})`
-                        : 'Waiting for Google AdSense Publisher ID & Slot ID'
-                      : banner.published
-                      ? `${banner.sponsorName} — ${banner.headline}`
-                      : 'No active ad published in this banner slot'}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => openAdPublisher(banner.id, banner.adMode === 'adsense')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-[#2B3548] bg-white dark:bg-[#171D28] hover:border-amber-500 text-zinc-800 dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-center"
-                >
-                  <PenSquare className="w-3.5 h-3.5 text-amber-500" />
-                  <span>{banner.adMode === 'adsense' ? 'Configure AdSense' : 'Edit Banner'}</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* AD BANNER 3: PRE-FOOTER PARTNER BANNER (728 x 90) */}
+        {/* AD BANNER 3: PRE-FOOTER PARTNER BANNER */}
         <section aria-label="Advertisement Slot 3" className="py-6 pb-12">
-          {banner3 && (
-            <AdBannerSlot
-              banner={banner3}
-              adsenseConfig={adsenseConfig}
-              onEditBanner={openAdPublisher}
-              onTrackClick={onTrackAdClick}
-            />
-          )}
+          {banner3 && <AdBannerSlot banner={banner3} adsenseConfig={adsenseConfig} />}
         </section>
       </main>
 
@@ -689,14 +551,6 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <a href="#catalog" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
               Catalog
             </a>
-            <button
-              type="button"
-              onClick={() => openAdPublisher('ad-banner-1')}
-              className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-            >
-              <Megaphone className="w-3.5 h-3.5" />
-              <span>Publish Ads</span>
-            </button>
             <a
               href="/sukartronics-app.zip"
               download="sukartronics-app.zip"
@@ -717,19 +571,6 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
           </div>
         </div>
       </footer>
-
-      {/* Ad Banner Publisher Modal */}
-      <AdPublisherModal
-        open={publisherModalOpen}
-        initialSlotId={editingSlotId}
-        initialModeTab={publisherInitialTab}
-        banners={adBanners}
-        adsenseConfig={adsenseConfig}
-        onClose={() => setPublisherModalOpen(false)}
-        onSaveBanner={onSaveAdBanner}
-        onSaveAllAdSense={onSaveAllAdSense}
-        onResetBanner={onResetAdBanner}
-      />
     </div>
   );
 };
