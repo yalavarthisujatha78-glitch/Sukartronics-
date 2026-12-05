@@ -1,0 +1,6 @@
+{
+  "name": "CircuitForge — Microcontroller & Circuit Workbench",
+  "description": "Interactive microcontroller C++ code editor, drag-and-drop electronic circuit workspace, component search library, JSON workspace export, and Intel HEX firmware compiler.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
