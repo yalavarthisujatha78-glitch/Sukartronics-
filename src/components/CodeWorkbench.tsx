@@ -434,7 +434,7 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
               onSendSerial(serialInput);
               setSerialInput('');
             }}
-            className="p-2 border-t border-zinc-200 dark:border-[#222936] bg-[#F4F3EF] dark:bg-[#0E1218] flex items-center gap-2 shrink-0"
+            className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-zinc-200 dark:border-[#222936] bg-[#F4F3EF] dark:bg-[#0E1218] flex items-center gap-2 shrink-0"
           >
             <input
               type="text"

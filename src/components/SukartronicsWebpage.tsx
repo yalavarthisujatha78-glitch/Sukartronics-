@@ -78,7 +78,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   const banner3 = adBanners[2];
 
   return (
-    <div className="h-screen w-screen overflow-y-auto bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth">
+    <div className="fixed inset-0 overflow-y-auto overscroll-y-contain bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-[#FAF9F6]/95 dark:bg-[#0E1218]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
@@ -532,8 +532,8 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
       </main>
 
       {/* QUIET FOOTER */}
-      <footer className="border-t border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#0E1218]">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+      <footer className="border-t border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#0E1218] pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-8 pb-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-display font-bold text-sm text-zinc-900 dark:text-zinc-100">
               Sukartronics

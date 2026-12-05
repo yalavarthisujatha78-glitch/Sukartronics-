@@ -712,7 +712,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100">
       <WorkspaceHeader
         projectName={projectName}
         isSavedProject={Boolean(activeProjectId)}
@@ -768,7 +768,7 @@ export default function App() {
         <div
           className={`${
             mobileSection === 'components' ? 'flex w-full' : 'hidden'
-          } lg:flex lg:w-[300px] xl:w-[322px] shrink-0 h-full flex-col`}
+          } lg:flex lg:w-[300px] xl:w-[322px] shrink-0 h-full min-h-0 flex-col`}
         >
           <ComponentLibrary
             searchQuery={searchQuery}
@@ -783,7 +783,7 @@ export default function App() {
         <div
           className={`${
             mobileSection === 'workspace' ? 'flex w-full' : 'hidden'
-          } lg:flex flex-1 min-w-0 h-full`}
+          } lg:flex flex-1 min-w-0 h-full min-h-0 flex-col`}
         >
           <CircuitCanvas
             components={components}
@@ -833,7 +833,7 @@ export default function App() {
         <div
           className={`${
             mobileSection === 'code' ? 'flex w-full' : 'hidden'
-          } lg:flex lg:w-[400px] xl:w-[464px] shrink-0 h-full flex-col`}
+          } lg:flex lg:w-[400px] xl:w-[464px] shrink-0 h-full min-h-0 flex-col`}
         >
           <CodeWorkbench
             code={code}

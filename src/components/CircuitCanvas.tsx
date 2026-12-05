@@ -658,10 +658,10 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
   return (
     <section
       aria-label="Circuit Drag-and-Drop Workspace"
-      className="relative flex-1 h-full overflow-hidden bg-[#F1EFE9] dark:bg-[#0D1117] flex flex-col"
+      className="relative flex-1 min-h-0 h-full overflow-hidden bg-[#F1EFE9] dark:bg-[#0D1117] flex flex-col"
     >
       {/* Top Instrument Simulation & Canvas Controls Bar */}
-      <div className="z-20 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF9F6]/95 dark:bg-[#11151D]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
+      <div className="shrink-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF9F6]/95 dark:bg-[#11151D]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
         {/* Left: Simulation Playback Deck */}
         <div className="flex items-center gap-1.5">
           {!snapshot.running ? (
@@ -840,7 +840,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
             y: my - (my - panRef.current.y) * ratio,
           });
         }}
-        className={`relative flex-1 overflow-hidden touch-none select-none transition-colors ${
+        className={`relative flex-1 min-h-0 overflow-hidden touch-none select-none transition-colors ${
           movingCompId ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing'
         } ${isDragOver ? 'ring-2 ring-inset ring-amber-500 bg-amber-500/5' : ''}`}
         style={
@@ -1206,7 +1206,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
 
       {/* Bottom Contextual Component / Wire Inspector Bar */}
       {(selectedComp && selectedCompDef) || selectedWire ? (
-        <div className="z-20 px-4 py-2 bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="shrink-0 z-20 px-3 sm:px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] max-h-[42dvh] overflow-y-auto bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs">
           {selectedComp && selectedCompDef ? (
             <>
               <div className="flex flex-wrap items-center gap-3">
@@ -1627,7 +1627,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
           ) : null}
         </div>
       ) : (
-        <div className="z-20 px-4 py-2 bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="shrink-0 z-20 px-3 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
           <span>
             Long-press any component to move while staying wired · Click pins to route orthogonal traces · R rotates
           </span>

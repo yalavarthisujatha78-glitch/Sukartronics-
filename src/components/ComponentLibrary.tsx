@@ -270,7 +270,7 @@ export const ComponentLibrary: React.FC<ComponentLibraryProps> = ({
       </div>
 
       {/* Footer Hint */}
-      <div className="px-3.5 py-2 border-t border-zinc-200 dark:border-[#222936] text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
+      <div className="px-3.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-zinc-200 dark:border-[#222936] text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
         Drag parts onto the board or click + to place.
       </div>
     </aside>
