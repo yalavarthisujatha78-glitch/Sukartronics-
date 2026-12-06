@@ -1,19 +1,26 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
+  ChevronDown,
   Cpu,
-  Download,
   Moon,
   Sun,
 } from 'lucide-react';
 import capabilityIcImg from '../assets/images/capability_ic_macro_1796445248783.jpg';
 import heroBenchImg from '../assets/images/hero_sukartronics_bench_1796445248494.jpg';
 import { COMPONENTS_CATALOG } from '../data/componentsCatalog';
+import {
+  ELECTRONICS_GUIDES,
+  PUBLISHER_CONTACT_EMAIL,
+  SUKARTRONICS_FAQS,
+} from '../data/educationalContent';
 import { CIRCUIT_PRESETS } from '../data/presets';
 import { ComponentCategory } from '../types/circuit';
 import { AdBannerSlotData } from '../utils/adBannerStorage';
 import { AdSenseConfig } from '../utils/adsense';
 import { AdBannerSlot } from './AdBannerSlot';
+import { LegalPagesView, WebpageSubPage } from './LegalPagesView';
 
 interface SukartronicsWebpageProps {
   isDark: boolean;
@@ -26,6 +33,8 @@ interface SukartronicsWebpageProps {
   adsenseConfig: AdSenseConfig;
 }
 
+const COOKIE_NOTICE_STORAGE_KEY = 'sukartronics_cookie_notice_v1';
+
 const CATALOG_TABS: { id: 'all' | ComponentCategory; label: string }[] = [
   { id: 'all', label: 'Featured' },
   { id: 'boards', label: 'MCUs & Boards' },
@@ -34,6 +43,63 @@ const CATALOG_TABS: { id: 'all' | ComponentCategory; label: string }[] = [
   { id: 'sensors', label: 'Sensors' },
   { id: 'displays', label: 'Displays' },
 ];
+
+const QUICK_FORMULAS = [
+  {
+    label: 'LED Series Resistor',
+    formula: 'R = (V_s − V_f) / I',
+    note: '220 Ω for red LED on 5V (~13.6 mA)',
+  },
+  {
+    label: 'NE555 Astable Freq',
+    formula: 'f = 1.44 / ((R1 + 2R2) × C)',
+    note: 'Add 10 nF cap on pin 5 (CTRL)',
+  },
+  {
+    label: '10-Bit ADC Voltage',
+    formula: 'V = (ADC / 1023) × V_ref',
+    note: '~4.88 mV per step at 5.0 V Vref',
+  },
+  {
+    label: 'RC Low-Pass Cutoff',
+    formula: 'f_c = 1 / (2π × R × C)',
+    note: '10 kΩ + 100 nF yields ~159 Hz',
+  },
+];
+
+function parseHashToSubPage(hash: string): WebpageSubPage {
+  const cleaned = (hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+  if (cleaned === 'about') return { type: 'about' };
+  if (cleaned === 'privacy' || cleaned === 'privacy-policy') return { type: 'privacy' };
+  if (cleaned === 'terms' || cleaned === 'terms-of-service' || cleaned === 'disclaimer') {
+    return { type: 'terms' };
+  }
+  if (cleaned === 'contact' || cleaned === 'contact-us') return { type: 'contact' };
+  if (cleaned.startsWith('guide/')) {
+    const slug = cleaned.slice('guide/'.length);
+    if (ELECTRONICS_GUIDES.some((g) => g.slug === slug)) {
+      return { type: 'guide', slug };
+    }
+  }
+  return { type: 'home' };
+}
+
+function subPageToHash(page: WebpageSubPage): string {
+  switch (page.type) {
+    case 'about':
+      return '#about';
+    case 'privacy':
+      return '#privacy-policy';
+    case 'terms':
+      return '#terms';
+    case 'contact':
+      return '#contact';
+    case 'guide':
+      return `#guide/${page.slug}`;
+    default:
+      return '';
+  }
+}
 
 export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   isDark,
@@ -45,9 +111,72 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   adBanners,
   adsenseConfig,
 }) => {
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [subPage, setSubPage] = useState<WebpageSubPage>(() =>
+    parseHashToSubPage(typeof window !== 'undefined' ? window.location.hash : '')
+  );
   const [activeCatalogTab, setActiveCatalogTab] = useState<'all' | ComponentCategory>('all');
   const [heroImgError, setHeroImgError] = useState(false);
   const [icImgError, setIcImgError] = useState(false);
+  const [openFaqIndices, setOpenFaqIndices] = useState<Record<number, boolean>>({
+    0: true,
+    1: true,
+  });
+  const [cookieNoticeDismissed, setCookieNoticeDismissed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(COOKIE_NOTICE_STORAGE_KEY) === 'accepted';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const next = parseHashToSubPage(window.location.hash);
+      setSubPage(next);
+      if (next.type !== 'home' && scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const navigateToSubPage = useCallback((nextPage: WebpageSubPage, sectionAnchor?: string) => {
+    setSubPage(nextPage);
+    if (typeof window !== 'undefined') {
+      const targetHash = sectionAnchor ? `#${sectionAnchor}` : subPageToHash(nextPage);
+      if (targetHash) {
+        window.history.pushState(null, '', targetHash);
+      } else {
+        window.history.pushState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+
+    if (nextPage.type === 'home' && sectionAnchor) {
+      window.setTimeout(() => {
+        const el = document.getElementById(sectionAnchor);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 30);
+    } else if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleDismissCookieNotice = useCallback(() => {
+    setCookieNoticeDismissed(true);
+    try {
+      window.localStorage.setItem(COOKIE_NOTICE_STORAGE_KEY, 'accepted');
+    } catch {
+      // Ignore storage failures in private browsing modes
+    }
+  }, []);
+
+  const toggleFaq = useCallback((index: number) => {
+    setOpenFaqIndices((prev) => ({ ...prev, [index]: !prev[index] }));
+  }, []);
 
   const previewParts = useMemo(() => {
     const list =
@@ -78,13 +207,20 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   const banner3 = adBanners[2];
 
   return (
-    <div className="fixed inset-0 overflow-y-auto overscroll-y-contain bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth">
+    <div
+      ref={scrollContainerRef}
+      className="fixed inset-0 overflow-y-auto overscroll-y-contain bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth"
+    >
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-[#FAF9F6]/95 dark:bg-[#0E1218]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single clean wordmark */}
           <a
             href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateToSubPage({ type: 'home' });
+            }}
             className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50 whitespace-nowrap shrink-0"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
@@ -124,22 +260,46 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600 dark:text-zinc-300"
           >
             <a
-              href="#capabilities"
+              href="#guides"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToSubPage({ type: 'home' }, 'guides');
+              }}
               className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
-              Capabilities
+              Guides
             </a>
             <a
               href="#catalog"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToSubPage({ type: 'home' }, 'catalog');
+              }}
               className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Catalog
             </a>
             <a
               href="#templates"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToSubPage({ type: 'home' }, 'templates');
+              }}
               className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Templates
+            </a>
+            <a
+              href="#about"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToSubPage({ type: 'about' });
+              }}
+              className={`hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 ${
+                subPage.type === 'about' ? 'text-zinc-950 dark:text-amber-300 font-semibold' : ''
+              }`}
+            >
+              About
             </a>
           </nav>
 
@@ -158,407 +318,684 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
       </header>
 
       <main id="top" className="max-w-[1200px] mx-auto px-5 sm:px-8">
-        {/* HERO SECTION: Asymmetric 2-Column Split + Full-Width Specification Strip */}
-        <section className="pt-12 sm:pt-16 pb-10 sm:pb-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-            {/* Hero Editorial Copy */}
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              <div className="space-y-4">
-                <p className="text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400">
-                  Browser-Native Microcontroller &amp; PCB Workbench
-                </p>
-                <h1
-                  className="font-display font-bold tracking-tight text-zinc-950 dark:text-zinc-50 leading-[1.08] text-balance"
-                  style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
-                >
-                  Design, wire, and compile embedded hardware in one workspace.
-                </h1>
-                <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-[60ch]">
-                  Sukartronics pairs a {COMPONENTS_CATALOG.length.toLocaleString()}-part component and IC catalog with interactive solderless breadboards, obstacle-avoiding orthogonal trace routing, live C++ simulation, custom component values, and direct Intel HEX firmware export.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-5 pt-1">
-                <button
-                  type="button"
-                  onClick={onLaunchWorkbench}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>Launch Circuit Workbench</span>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </button>
-                <a
-                  href="#templates"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>Browse Starter Templates</span>
-                </a>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 pt-1">
-                <span>No login required</span>
-                <span aria-hidden="true">·</span>
-                <span>Instant local project saves ({savedProjectsCount} stored)</span>
-                <span aria-hidden="true">·</span>
-                <span>JSON &amp; Intel .hex export</span>
-              </div>
-            </div>
-
-            {/* Hero Single Dominant Visual Carrier */}
-            <div className="lg:col-span-6">
-              <div className="relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[260px] rounded-xl overflow-hidden border border-zinc-200 dark:border-[#242C3B] bg-[#12161F]">
-                {!heroImgError ? (
-                  <img
-                    src={heroBenchImg}
-                    alt="Sukartronics precision microcontroller board with gold ENIG traces and DIP ICs"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImgError(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#121722] to-[#090C11]">
-                    <Cpu className="w-10 h-10 text-amber-500 mb-3" />
-                    <p className="font-display text-base font-semibold text-zinc-100">
-                      Sukartronics Hardware Workbench
+        {subPage.type !== 'home' ? (
+          <LegalPagesView
+            page={subPage}
+            onNavigate={(next) => navigateToSubPage(next)}
+            onLaunchWorkbench={onLaunchWorkbench}
+            onLaunchWithTemplate={onLaunchWithTemplate}
+            onLaunchWithComponent={onLaunchWithComponent}
+          />
+        ) : (
+          <>
+            {/* HERO SECTION: Asymmetric 2-Column Split + Full-Width Specification Strip */}
+            <section className="pt-12 sm:pt-16 pb-10 sm:pb-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+                {/* Hero Editorial Copy */}
+                <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
+                  <div className="space-y-4">
+                    <p className="text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400">
+                      Browser-Native Microcontroller &amp; PCB Workbench
+                    </p>
+                    <h1
+                      className="font-display font-bold tracking-tight text-zinc-950 dark:text-zinc-50 leading-[1.08] text-balance"
+                      style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
+                    >
+                      Design, wire, and compile embedded hardware in one workspace.
+                    </h1>
+                    <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-[60ch]">
+                      Sukartronics pairs a {COMPONENTS_CATALOG.length.toLocaleString()}-part electronic component library and interactive solderless breadboards with live Arduino C++ simulation, Intel HEX firmware export, and practical circuit engineering guides.
                     </p>
                   </div>
-                )}
-              </div>
-            </div>
-          </div>
 
-          {/* Full-Width 4-Column Specification Strip below Hero Split */}
-          <div className="mt-10 pt-8 border-t border-zinc-200 dark:border-[#222936] grid grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="space-y-1">
-              <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                {COMPONENTS_CATALOG.length}
-              </p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Components, MCUs &amp; JEDEC DIP ICs with live custom values
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                A* PCB
-              </p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Obstacle-avoiding orthogonal wiring layered cleanly under parts
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                .HEX
-              </p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Separate C++ compiler and Intel HEX export ready for flashing
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
-                170–830
-              </p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Interactive solderless breadboards with live copper strip tracing
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* AD BANNER 1: TOP LEADERBOARD */}
-        <section aria-label="Advertisement Slot 1" className="py-6">
-          {banner1 && <AdBannerSlot banner={banner1} adsenseConfig={adsenseConfig} />}
-        </section>
-
-        {/* SECTION 2: CORE CAPABILITIES (Asymmetric Bento Grid) */}
-        <section id="capabilities" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
-          <div className="max-w-2xl mb-10 space-y-2.5">
-            <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-              Platform Capabilities
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
-              Engineered for real circuit drafting, firmware testing, and board layout.
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Marquee Capability 01 (col-span-7) */}
-            <div className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] overflow-hidden flex flex-col">
-              <div className="p-6 sm:p-7 space-y-2.5">
-                <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
-                  01. {COMPONENTS_CATALOG.length.toLocaleString()}-Part Component Catalog &amp; Live Custom Values
-                </h3>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Drop Arduino, ESP32, STM32, RP2040, 74HC/CD4000 logic ICs, op-amps, power MOSFETs, sensors, and passives onto the canvas. Select any placed part to edit its exact resistance, capacitance, voltage, clock frequency, or custom board reference tag in real time.
-                </p>
-              </div>
-              <div className="mt-auto aspect-16/9 max-h-[240px] w-full border-t border-zinc-200 dark:border-[#222936] bg-[#0B0E14] overflow-hidden">
-                {!icImgError ? (
-                  <img
-                    src={capabilityIcImg}
-                    alt="Assorted electronic components, DIP integrated circuits, OLED screen, and resistors"
-                    referrerPolicy="no-referrer"
-                    onError={() => setIcImgError(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-zinc-400 text-xs font-mono">
-                    200 Electronic Components &amp; ICs
+                  <div className="flex flex-wrap items-center gap-5 pt-1">
+                    <button
+                      type="button"
+                      onClick={onLaunchWorkbench}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>Launch Circuit Workbench</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </button>
+                    <a
+                      href="#guides"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateToSubPage({ type: 'home' }, 'guides');
+                      }}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>Read Electronics Guides</span>
+                    </a>
                   </div>
-                )}
-              </div>
-            </div>
 
-            {/* Capability 02 (col-span-5) */}
-            <div className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
-                  02. Obstacle-Avoiding Wiring &amp; Long-Press Move
-                </h3>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Traces automatically route cleanly around component footprints on an under-board copper layer so wires never cut across ICs or obscure silkscreen labels. Long-press any component or drag its Move handle to reposition while every terminal stays connected.
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 pt-1">
+                    <span>No login required</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Instant local project saves ({savedProjectsCount} stored)</span>
+                    <span aria-hidden="true">·</span>
+                    <span>JSON &amp; Intel .hex export</span>
+                  </div>
+                </div>
+
+                {/* Hero Single Dominant Visual Carrier */}
+                <div className="lg:col-span-6">
+                  <div className="relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[260px] rounded-xl overflow-hidden border border-zinc-200 dark:border-[#242C3B] bg-[#12161F]">
+                    {!heroImgError ? (
+                      <img
+                        src={heroBenchImg}
+                        alt="Sukartronics precision microcontroller board with gold ENIG traces and DIP ICs"
+                        referrerPolicy="no-referrer"
+                        onError={() => setHeroImgError(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#121722] to-[#090C11]">
+                        <Cpu className="w-10 h-10 text-amber-500 mb-3" />
+                        <p className="font-display text-base font-semibold text-zinc-100">
+                          Sukartronics Hardware Workbench
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Full-Width 4-Column Specification Strip below Hero Split */}
+              <div className="mt-10 pt-8 border-t border-zinc-200 dark:border-[#222936] grid grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="space-y-1">
+                  <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                    {COMPONENTS_CATALOG.length}
+                  </p>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Components, MCUs &amp; JEDEC DIP ICs with live custom values
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                    A* PCB
+                  </p>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Obstacle-avoiding orthogonal wiring layered cleanly under parts
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                    .HEX
+                  </p>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Dedicated C++ compiler and Intel HEX export ready for flashing
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                    170–830
+                  </p>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Interactive solderless breadboards with live copper strip tracing
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Optional Verified Google AdSense Unit 1 */}
+            {banner1 && <AdBannerSlot banner={banner1} adsenseConfig={adsenseConfig} />}
+
+            {/* SECTION 2: CORE CAPABILITIES (Asymmetric Bento Grid) */}
+            <section id="capabilities" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
+              <div className="max-w-2xl mb-10 space-y-2.5">
+                <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                  Platform Capabilities
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
+                  Engineered for circuit drafting, breadboard prototyping, and firmware verification.
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Marquee Capability 01 (col-span-7) */}
+                <div className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] overflow-hidden flex flex-col">
+                  <div className="p-6 sm:p-7 space-y-2.5">
+                    <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
+                      01. {COMPONENTS_CATALOG.length.toLocaleString()}-Part Component Catalog &amp; Live Custom Values
+                    </h3>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      Place Arduino, ESP32, STM32, RP2040, 74HC/CD4000 logic ICs, op-amps, power MOSFETs, sensors, and passives onto the canvas. Select any placed part to edit its exact resistance, capacitance, voltage, clock frequency, or board reference designator in real time.
+                    </p>
+                  </div>
+                  <div className="mt-auto aspect-16/9 max-h-[240px] w-full border-t border-zinc-200 dark:border-[#222936] bg-[#0B0E14] overflow-hidden">
+                    {!icImgError ? (
+                      <img
+                        src={capabilityIcImg}
+                        alt="Assorted electronic components, DIP integrated circuits, OLED screen, and resistors"
+                        referrerPolicy="no-referrer"
+                        onError={() => setIcImgError(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-zinc-400 text-xs font-mono">
+                        {COMPONENTS_CATALOG.length.toLocaleString()} Electronic Components &amp; ICs
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Capability 02 (col-span-5) */}
+                <div className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6">
+                  <div className="space-y-3">
+                    <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
+                      02. Obstacle-Avoiding Wiring &amp; Interactive Breadboards
+                    </h3>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      Traces automatically route cleanly around component footprints on an under-board copper layer so wires never cut across ICs or obscure silkscreen labels. Drop components onto 170-, 400-, or 830-tie breadboards for automatic socket snapping and live copper rail highlighting.
+                    </p>
+                  </div>
+
+                  <div className="pt-5 border-t border-zinc-200 dark:border-[#222936] space-y-2.5 text-xs font-mono text-zinc-600 dark:text-zinc-400">
+                    <div className="flex items-center justify-between">
+                      <span>Routing algorithm</span>
+                      <span className="text-zinc-900 dark:text-zinc-200">Grid A* Orthogonal</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Breadboard grids</span>
+                      <span className="text-zinc-900 dark:text-zinc-200">170 / 400 / 830 Tie</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Touch &amp; desktop</span>
+                      <span className="text-zinc-900 dark:text-zinc-200">Pinch Zoom + Pan</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Capability 03 (col-span-5) */}
+                <div className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6">
+                  <div className="space-y-3">
+                    <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
+                      03. Live C++ Simulation &amp; Serial Monitor
+                    </h3>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      Write Arduino C++ firmware alongside your schematic and watch LEDs, servos, OLED displays, 7-segment readouts, buzzers, and interactive sensors respond in real time with a live serial console.
+                    </p>
+                  </div>
+                  <div className="pt-5 border-t border-zinc-200 dark:border-[#222936] text-xs font-mono text-zinc-600 dark:text-zinc-400 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span>Supported syntax</span>
+                      <span className="text-zinc-900 dark:text-zinc-200">Arduino C++ / AVR</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span>Interactive inputs</span>
+                      <span className="text-zinc-900 dark:text-zinc-200">Pots, Switches, Sensors</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Capability 04 (col-span-7) */}
+                <div className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6">
+                  <div className="space-y-3">
+                    <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
+                      04. Separate Compile, Intel HEX Flashing &amp; Local Projects
+                    </h3>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      Verify syntax and inspect flash/SRAM usage with the dedicated Compile button, then download a standard Intel .hex image ready for AVRDUDE or hardware programmers. Save unlimited workspaces locally in your browser or export portable JSON backups anytime.
+                    </p>
+                  </div>
+
+                  <div className="pt-5 border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-zinc-600 dark:text-zinc-400">
+                      <span>Intel HEX-86</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Workspace JSON Export</span>
+                      <span aria-hidden="true">·</span>
+                      <span>Local Project Library</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onLaunchWorkbench}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <span>Try Compiler &amp; HEX Export</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 3: ORIGINAL ELECTRONICS & MICROCONTROLLER LEARNING GUIDES */}
+            <section id="guides" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
+              <div className="max-w-2xl mb-10 space-y-2.5">
+                <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                  Electronics Engineering Library
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
+                  Practical circuit design guides, pinout references, and firmware walkthroughs.
+                </h2>
+                <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Every guide combines plain-language hardware theory, real component sizing equations, and step-by-step wiring habits you can test directly inside the Sukartronics circuit canvas.
                 </p>
               </div>
 
-              <div className="pt-5 border-t border-zinc-200 dark:border-[#222936] space-y-2.5 text-xs font-mono text-zinc-600 dark:text-zinc-400">
-                <div className="flex items-center justify-between">
-                  <span>Routing algorithm</span>
-                  <span className="text-zinc-900 dark:text-zinc-200">Grid A* Orthogonal</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Layer stack</span>
-                  <span className="text-zinc-900 dark:text-zinc-200">Traces Under Parts</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Touch &amp; desktop</span>
-                  <span className="text-zinc-900 dark:text-zinc-200">Pinch Zoom + Pan</span>
-                </div>
-              </div>
-            </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {ELECTRONICS_GUIDES.map((guide) => (
+                  <article
+                    key={guide.slug}
+                    className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col justify-between gap-5 hover:border-amber-500/60 transition-colors"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                        <span className="text-amber-700 dark:text-amber-400">{guide.number}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{guide.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{guide.readingTime}</span>
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50 leading-snug">
+                        <a
+                          href={`#guide/${guide.slug}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateToSubPage({ type: 'guide', slug: guide.slug });
+                          }}
+                          className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
+                        >
+                          {guide.title}
+                        </a>
+                      </h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                        {guide.summary}
+                      </p>
+                      <p className="text-xs text-zinc-700 dark:text-zinc-300 pt-2 border-t border-zinc-200/80 dark:border-[#222936] leading-relaxed">
+                        <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
+                          Key takeaway:{' '}
+                        </strong>
+                        {guide.keyTakeaway}
+                      </p>
+                    </div>
 
-            {/* Capability 03 (col-span-5) */}
-            <div className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
-                  03. Live C++ Simulation &amp; Serial Monitor
-                </h3>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Write Arduino C++ firmware alongside your schematic and watch LEDs, servos, OLED displays, 7-segment readouts, buzzers, and interactive sensors respond in real time with a live serial console.
-                </p>
-              </div>
-              <div className="pt-5 border-t border-zinc-200 dark:border-[#222936] text-xs font-mono text-zinc-600 dark:text-zinc-400 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span>Supported syntax</span>
-                  <span className="text-zinc-900 dark:text-zinc-200">Arduino C++ / AVR</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Interactive inputs</span>
-                  <span className="text-zinc-900 dark:text-zinc-200">Pots, Switches, Sensors</span>
-                </div>
-              </div>
-            </div>
+                    <div className="flex items-center justify-between gap-4 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => navigateToSubPage({ type: 'guide', slug: guide.slug })}
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                        <span>Read Full Guide</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
 
-            {/* Capability 04 (col-span-7) */}
-            <div className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
-                  04. Separate Compile, Intel HEX Flashing &amp; Local Projects
-                </h3>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Verify syntax and inspect flash/SRAM usage with the dedicated Compile button, then download a standard Intel .hex image ready for avrdude or hardware programmers. Save unlimited workspaces locally in your browser or export portable JSON backups anytime.
-                </p>
+                      {guide.relatedPresetId && (
+                        <button
+                          type="button"
+                          onClick={() => onLaunchWithTemplate(guide.relatedPresetId!)}
+                          className="text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          Open Circuit
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
               </div>
 
-              <div className="pt-5 border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-zinc-600 dark:text-zinc-400">
-                  <span>Intel HEX-86</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Workspace JSON Export</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Local Project Library</span>
+              {/* Essential Bench Formulas Strip */}
+              <div className="mt-8 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6">
+                <div className="mb-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+                  <h3 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
+                    Essential Bench Formulas Reference
+                  </h3>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Standard sizing equations for breadboard and microcontroller circuits
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {QUICK_FORMULAS.map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-lg border border-zinc-200 dark:border-[#222936] bg-white/70 dark:bg-[#0B0E13] p-4 space-y-1.5"
+                    >
+                      <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                        {item.label}
+                      </p>
+                      <p className="font-mono text-xs sm:text-sm font-semibold text-zinc-950 dark:text-amber-300">
+                        {item.formula}
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug">
+                        {item.note}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Optional Verified Google AdSense Unit 2 */}
+            {banner2 && <AdBannerSlot banner={banner2} adsenseConfig={adsenseConfig} />}
+
+            {/* SECTION 4: INTERACTIVE COMPONENT CATALOG PREVIEW */}
+            <section id="catalog" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+                <div className="space-y-2 max-w-xl">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    Hardware Library
+                  </p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
+                    Explore {COMPONENTS_CATALOG.length.toLocaleString()} ready-to-wire components and ICs.
+                  </h2>
+                </div>
+
+                {/* Interactive Category Filter Buttons */}
+                <div
+                  role="tablist"
+                  aria-label="Filter component preview by category"
+                  className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-zinc-200/70 dark:bg-[#11151D] border border-zinc-200 dark:border-[#222936]"
+                >
+                  {CATALOG_TABS.map((tab) => {
+                    const active = activeCatalogTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setActiveCatalogTab(tab.id)}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          active
+                            ? 'bg-white dark:bg-[#1D2432] text-zinc-950 dark:text-amber-300 font-semibold shadow-xs'
+                            : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {previewParts.map((part) => (
+                  <div
+                    key={part.type}
+                    className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-5 flex flex-col justify-between gap-4 hover:border-amber-500/60 transition-colors"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                        <span className="text-amber-700 dark:text-amber-400">
+                          {part.partNumber || part.shortName}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{part.packageCode || `${part.pins.length}P`}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{part.pins.length} pins</span>
+                      </div>
+                      <h3 className="font-display text-sm font-bold text-zinc-950 dark:text-zinc-50">
+                        {part.name}
+                      </h3>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                        {part.description}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onLaunchWithComponent(part.type)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span>Place in Workbench</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* SECTION 5: STARTER CIRCUIT TEMPLATES */}
+            <section id="templates" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div className="space-y-2 max-w-xl">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    Starter Schematics
+                  </p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
+                    Open a pre-wired template and run the simulation immediately.
+                  </h2>
                 </div>
                 <button
                   type="button"
                   onClick={onLaunchWorkbench}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Try Compiler &amp; HEX Export</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Start Blank Project</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
-            </div>
-          </div>
-        </section>
 
-        {/* AD BANNER 2: MID-PAGE FEATURE BANNER */}
-        <section aria-label="Advertisement Slot 2" className="py-6">
-          {banner2 && <AdBannerSlot banner={banner2} adsenseConfig={adsenseConfig} />}
-        </section>
-
-        {/* SECTION 3: INTERACTIVE COMPONENT CATALOG PREVIEW */}
-        <section id="catalog" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
-            <div className="space-y-2 max-w-xl">
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                Hardware Library
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
-                Explore {COMPONENTS_CATALOG.length} ready-to-wire components and ICs.
-              </h2>
-            </div>
-
-            {/* Interactive Category Filter Buttons */}
-            <div
-              role="tablist"
-              aria-label="Filter component preview by category"
-              className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-zinc-200/70 dark:bg-[#11151D] border border-zinc-200 dark:border-[#222936]"
-            >
-              {CATALOG_TABS.map((tab) => {
-                const active = activeCatalogTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveCatalogTab(tab.id)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      active
-                        ? 'bg-white dark:bg-[#1D2432] text-zinc-950 dark:text-amber-300 font-semibold shadow-xs'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-                    }`}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {CIRCUIT_PRESETS.slice(0, 3).map((preset) => (
+                  <div
+                    key={preset.id}
+                    className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col justify-between gap-5"
                   >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
+                        <span>{preset.config.components.length} parts</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{preset.config.wires.length} traces</span>
+                      </div>
+                      <h3 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
+                        {preset.name}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                        {preset.summary}
+                      </p>
+                    </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {previewParts.map((part) => (
-              <div
-                key={part.type}
-                className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-5 flex flex-col justify-between gap-4 hover:border-amber-500/60 transition-colors"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                    <span className="text-amber-700 dark:text-amber-400">
-                      {part.partNumber || part.shortName}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{part.packageCode || `${part.pins.length}P`}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{part.pins.length} pins</span>
+                    <button
+                      type="button"
+                      onClick={() => onLaunchWithTemplate(preset.id)}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-zinc-900 dark:bg-[#1C2432] hover:bg-amber-500 hover:text-zinc-950 text-zinc-100 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Open Template</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <h3 className="font-display text-sm font-bold text-zinc-950 dark:text-zinc-50">
-                    {part.name}
-                  </h3>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
-                    {part.description}
+                ))}
+              </div>
+            </section>
+
+            {/* SECTION 6: FREQUENTLY ASKED QUESTIONS */}
+            <section id="faq" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+                <div className="lg:col-span-4 space-y-3">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    Questions &amp; Answers
+                  </p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
+                    Frequently asked questions about Sukartronics.
+                  </h2>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    Answers covering browser storage, component customization, breadboard simulation, Intel HEX firmware output, and visitor privacy.
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onLaunchWithComponent(part.type)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <span>Place in Workbench</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* SECTION 4: STARTER CIRCUIT TEMPLATES */}
-        <section id="templates" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div className="space-y-2 max-w-xl">
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                Starter Schematics
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
-                Open a pre-wired template and run the simulation immediately.
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={onLaunchWorkbench}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>Start Blank Project</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {CIRCUIT_PRESETS.slice(0, 3).map((preset) => (
-              <div
-                key={preset.id}
-                className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col justify-between gap-5"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
-                    <span>{preset.config.components.length} parts</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{preset.config.wires.length} traces</span>
-                  </div>
-                  <h3 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
-                    {preset.name}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                    {preset.summary}
-                  </p>
+                <div className="lg:col-span-8 divide-y divide-zinc-200 dark:divide-[#222936] rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D]">
+                  {SUKARTRONICS_FAQS.map((faq, idx) => {
+                    const isOpen = Boolean(openFaqIndices[idx]);
+                    return (
+                      <div key={faq.question} className="p-5 sm:p-6">
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          onClick={() => toggleFaq(idx)}
+                          className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
+                        >
+                          <span className="font-display text-sm sm:text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                            {faq.question}
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-200 ${
+                              isOpen ? 'rotate-180 text-amber-600 dark:text-amber-400' : ''
+                            }`}
+                          />
+                        </button>
+                        {isOpen && (
+                          <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                            {faq.answer}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => onLaunchWithTemplate(preset.id)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-zinc-900 dark:bg-[#1C2432] hover:bg-amber-500 hover:text-zinc-950 text-zinc-100 transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  <span>Open Template</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
               </div>
-            ))}
-          </div>
-        </section>
+            </section>
 
-        {/* AD BANNER 3: PRE-FOOTER PARTNER BANNER */}
-        <section aria-label="Advertisement Slot 3" className="py-6 pb-12">
-          {banner3 && <AdBannerSlot banner={banner3} adsenseConfig={adsenseConfig} />}
-        </section>
+            {/* Optional Verified Google AdSense Unit 3 */}
+            {banner3 && <AdBannerSlot banner={banner3} adsenseConfig={adsenseConfig} />}
+          </>
+        )}
       </main>
 
-      {/* QUIET FOOTER */}
-      <footer className="border-t border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#0E1218] pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-8 pb-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-display font-bold text-sm text-zinc-900 dark:text-zinc-100">
-              Sukartronics
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>Microcontroller &amp; Circuit Workbench</span>
-            <span aria-hidden="true">·</span>
-            <span>© {new Date().getFullYear()} Sukartronics</span>
+      {/* PUBLISHER-COMPLIANT QUIET FOOTER WITH FULL LEGAL & NAVIGATION LINKS */}
+      <footer
+        className={`mt-8 border-t border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#0E1218] ${
+          !cookieNoticeDismissed ? 'pb-20 sm:pb-16' : 'pb-[env(safe-area-inset-bottom)]'
+        }`}
+      >
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-10 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+            <div className="md:col-span-5 space-y-3">
+              <span className="font-display font-bold text-base text-zinc-950 dark:text-zinc-50">
+                Sukartronics
+              </span>
+              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-sm">
+                Free browser-based microcontroller simulator, interactive solderless breadboard workspace, and electronics engineering reference library.
+              </p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Contact:{' '}
+                <a
+                  href={`mailto:${PUBLISHER_CONTACT_EMAIL}`}
+                  className="hover:text-amber-700 dark:hover:text-amber-400 underline underline-offset-2"
+                >
+                  {PUBLISHER_CONTACT_EMAIL}
+                </a>
+              </p>
+            </div>
+
+            <div className="md:col-span-3 space-y-2.5 text-xs sm:text-sm">
+              <p className="font-display font-semibold text-zinc-900 dark:text-zinc-100">
+                Resources
+              </p>
+              <ul className="space-y-2 text-zinc-600 dark:text-zinc-400">
+                <li>
+                  <a
+                    href="#guides"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'home' }, 'guides');
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Electronics Guides
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#catalog"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'home' }, 'catalog');
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Component Catalog
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#templates"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'home' }, 'templates');
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Starter Templates
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#faq"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'home' }, 'faq');
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    FAQ
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-4 space-y-2.5 text-xs sm:text-sm">
+              <p className="font-display font-semibold text-zinc-900 dark:text-zinc-100">
+                Company &amp; Policies
+              </p>
+              <ul className="space-y-2 text-zinc-600 dark:text-zinc-400">
+                <li>
+                  <a
+                    href="#about"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'about' });
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    About Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#privacy-policy"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'privacy' });
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#terms"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'terms' });
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Terms of Service &amp; Disclaimer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#contact"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'contact' });
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Contact Us
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5">
-            <a href="#capabilities" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
-              Capabilities
-            </a>
-            <a href="#catalog" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
-              Catalog
-            </a>
-            <a
-              href="/sukartronics-app.zip"
-              download="sukartronics-app.zip"
-              className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5 text-amber-500" />
-              <span>Download App (.zip)</span>
-            </a>
+          <div className="pt-6 border-t border-zinc-200 dark:border-[#222936] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+            <p>© {new Date().getFullYear()} Sukartronics. All rights reserved.</p>
             <button
               type="button"
               onClick={onToggleTheme}
@@ -571,6 +1008,38 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
           </div>
         </div>
       </footer>
+
+      {/* COMPACT COOKIE & ADVERTISING TRANSPARENCY NOTICE */}
+      {!cookieNoticeDismissed && (
+        <div
+          role="region"
+          aria-label="Cookie and advertising notice"
+          className="fixed bottom-0 inset-x-0 z-40 border-t border-zinc-200 dark:border-[#242C3B] bg-[#FAF9F6]/98 dark:bg-[#0E1218]/98 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-xs text-zinc-600 dark:text-zinc-300">
+            <p className="leading-snug">
+              Sukartronics stores your circuits locally in your browser and uses Google AdSense cookies to serve ads.{' '}
+              <a
+                href="#privacy-policy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToSubPage({ type: 'privacy' });
+                }}
+                className="font-medium text-amber-700 dark:text-amber-400 underline underline-offset-2"
+              >
+                Privacy Policy
+              </a>
+            </p>
+            <button
+              type="button"
+              onClick={handleDismissCookieNotice}
+              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-zinc-900 dark:bg-amber-500 text-zinc-100 dark:text-zinc-950 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Accept
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
