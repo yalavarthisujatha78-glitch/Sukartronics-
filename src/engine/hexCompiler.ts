@@ -322,7 +322,7 @@ export function compileCppToIntelHex(
       sramMaxBytes: spec.sramBytes,
       diagnostics,
       hexContent,
-      hexFileName: `${slug || 'sketch'}_${spec.chip.toLowerCase()}.hex`,
+      hexFileName: `${(slug || 'sketch').startsWith('sukartronics') ? slug : `sukartronics_${slug || 'sketch'}`}_${spec.chip.toLowerCase()}.hex`,
       compiledAt: new Date().toLocaleTimeString(),
       instructionCount: Math.floor(binary.length / 2),
     };

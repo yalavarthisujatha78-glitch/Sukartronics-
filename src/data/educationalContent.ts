@@ -1,3 +1,5 @@
+import { GuideWidgetId } from '../components/GuideInteractiveWidgets';
+
 export interface GuideSection {
   heading: string;
   paragraphs: string[];
@@ -17,8 +19,9 @@ export interface ElectronicsGuide {
   readingTime: string;
   summary: string;
   keyTakeaway: string;
-  relatedPresetId?: string;
+  relatedPresetId: string;
   relatedComponentType?: string;
+  widgetId: GuideWidgetId;
   sections: GuideSection[];
 }
 
@@ -27,7 +30,11 @@ export interface FaqItem {
   answer: string;
 }
 
-export const PUBLISHER_CONTACT_EMAIL = 'yalavarthisujatha78@gmail.com';
+export const SUPPORT_ISSUES_URL = 'https://github.com/sukartronics/sukartronics-workbench/issues';
+export const SUPPORT_BUG_URL =
+  'https://github.com/sukartronics/sukartronics-workbench/issues/new?labels=bug&title=%5BBug%5D+';
+export const SUPPORT_FEATURE_URL =
+  'https://github.com/sukartronics/sukartronics-workbench/issues/new?labels=enhancement&title=%5BComponent+or+Feature%5D+';
 export const ADSENSE_PUBLISHER_ID = 'ca-pub-7100076879745204';
 export const POLICY_LAST_UPDATED = 'December 2026';
 
@@ -42,8 +49,9 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
       'Understand how internal phosphor-bronze contact strips connect rows a–e and f–j, how to straddle the center DIP channel safely, and how to size current-limiting resistors with Ohm’s Law.',
     keyTakeaway:
       'Rows a–e and f–j are isolated across the center trench; always insert a series resistor before driving an LED from a 5V or 3.3V microcontroller pin.',
-    relatedPresetId: 'arduino-blink',
+    relatedPresetId: 'led-ohms-law',
     relatedComponentType: 'breadboard-830',
+    widgetId: 'led-ohms-law',
     sections: [
       {
         heading: 'How Solderless Breadboard Contact Strips Are Wired',
@@ -92,8 +100,9 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
       'Master the classic 8-pin NE555 timer IC. Learn pin functions, astable square-wave frequency calculations, monostable one-shot pulse timing, and decoupling best practices.',
     keyTakeaway:
       'In astable mode, R1 charges the timing capacitor while R2 controls both charging and discharging; add a 10 nF capacitor on pin 5 (CTRL) to keep trigger thresholds stable.',
-    relatedPresetId: 'ic-ne555-logic-lab',
+    relatedPresetId: 'ne555-astable-blinker',
     relatedComponentType: 'ic-ne555',
+    widgetId: 'ne555-astable',
     sections: [
       {
         heading: 'Pinout and Internal Architecture of the NE555',
@@ -144,6 +153,7 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
       'Use INPUT_PULLUP for pushbuttons wired to ground, respect the 20 mA continuous per-pin current limit, and understand which hardware timer owns each PWM pin.',
     relatedPresetId: 'potentiometer-servo',
     relatedComponentType: 'arduino-uno',
+    widgetId: 'atmega-adc-gpio',
     sections: [
       {
         heading: 'Digital Pin Ratings and Internal Pull-Up Resistors',
@@ -185,7 +195,9 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
       'Drive 8, 16, or 32 outputs using just three microcontroller GPIO lines. Learn the difference between the shift clock (SHCP) and storage latch (STCP) and how daisy-chaining works.',
     keyTakeaway:
       'Hold the latch pin LOW while shifting bits in on SHCP, then pulse STCP HIGH once so all eight output pins update simultaneously without visible flicker.',
+    relatedPresetId: 'uno-74hc595-chaser',
     relatedComponentType: 'ic-74hc595',
+    widgetId: 'shift-74hc595',
     sections: [
       {
         heading: 'Why Use a Serial-In, Parallel-Out Shift Register?',
@@ -224,7 +236,9 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
       'Prevent random microcontroller resets, sluggish I2C buses, and overheating transistors by applying three core hardware design habits used on production PCBs.',
     keyTakeaway:
       'Pair every IC with a local 100 nF ceramic capacitor, size I2C pull-ups between 2.2 kΩ and 4.7 kΩ, and drive motors or relays through logic-level MOSFETs with flyback diodes.',
-    relatedComponentType: 'mosfet-irfz44n',
+    relatedPresetId: 'mosfet-low-side-switch',
+    relatedComponentType: 'semi-irlb8721',
+    widgetId: 'mosfet-pulldown',
     sections: [
       {
         heading: '1. Local 100 nF Ceramic Decoupling Capacitors',
@@ -259,7 +273,9 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
       'Learn what each field inside an Intel HEX-86 record means, how firmware size maps to ATmega328P flash memory, and how to flash compiled .hex files onto real hardware.',
     keyTakeaway:
       'Every line in an Intel HEX file starts with a colon and ends with a two’s-complement checksum, allowing programmers like AVRDUDE to verify firmware integrity before writing flash.',
-    relatedPresetId: 'button-buzzer-alarm',
+    relatedPresetId: 'uno-74hc595-chaser',
+    relatedComponentType: 'arduino-uno',
+    widgetId: 'avrdude-fuses',
     sections: [
       {
         heading: 'Anatomy of an Intel HEX-86 Record',

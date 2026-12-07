@@ -33,7 +33,7 @@ export function getComponentValueSpec(def: ComponentDefinition): ComponentValueS
       min: 1,
       max: 10_000_000,
       step: 10,
-      presets: [100, 220, 330, 1000, 4700, 10000, 100000],
+      presets: [100, 220, 330, 470, 1000, 4700, 10000, 47000, 100000],
       placeholder: 'e.g. 4700',
     };
   }
@@ -48,10 +48,10 @@ export function getComponentValueSpec(def: ComponentDefinition): ComponentValueS
       min: 1,
       max: 10000,
       step: 1,
-      presets: [22, 100, 470],
+      presets: [10, 22, 47, 100, 220, 470],
     };
   }
-  if (t === 'capacitor-electrolytic') {
+  if (t === 'capacitor-electrolytic' || t === 'cap-tantalum') {
     return {
       propKey: 'capacitance',
       label: 'Capacitance',
@@ -62,7 +62,35 @@ export function getComponentValueSpec(def: ComponentDefinition): ComponentValueS
       min: 1,
       max: 100000,
       step: 1,
-      presets: [10, 47, 100, 470, 1000],
+      presets: [1, 4.7, 10, 22, 47, 100, 220, 470, 1000],
+    };
+  }
+  if (t === 'cap-film') {
+    return {
+      propKey: 'capacitance',
+      label: 'Capacitance',
+      inputType: 'number',
+      unit: 'nF',
+      units: ['nF', 'µF'],
+      unitPropKey: 'unit',
+      min: 1,
+      max: 10000,
+      step: 1,
+      presets: [10, 22, 47, 100, 220, 470, 1000],
+    };
+  }
+  if (t === 'cap-super') {
+    return {
+      propKey: 'capacitance',
+      label: 'Capacitance',
+      inputType: 'number',
+      unit: 'F',
+      units: ['mF', 'F'],
+      unitPropKey: 'unit',
+      min: 0.1,
+      max: 100,
+      step: 0.1,
+      presets: [0.22, 0.47, 1, 2.7, 5, 10],
     };
   }
   if (t === 'inductor') {
@@ -76,7 +104,7 @@ export function getComponentValueSpec(def: ComponentDefinition): ComponentValueS
       min: 0.1,
       max: 10000,
       step: 1,
-      presets: [10, 47, 100, 470],
+      presets: [1, 10, 22, 47, 100, 220, 470, 1000],
     };
   }
   if (t === 'crystal-16mhz') {
@@ -136,7 +164,7 @@ export function getComponentValueSpec(def: ComponentDefinition): ComponentValueS
       min: 100,
       max: 1_000_000,
       step: 100,
-      presets: [1000, 5000, 10000, 50000, 100000],
+      presets: [1000, 4700, 10000, 47000, 100000],
     };
   }
   if (t === 'ic-ne555') {

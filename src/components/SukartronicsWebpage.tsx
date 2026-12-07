@@ -12,10 +12,9 @@ import heroBenchImg from '../assets/images/hero_sukartronics_bench_1796445248494
 import { COMPONENTS_CATALOG } from '../data/componentsCatalog';
 import {
   ELECTRONICS_GUIDES,
-  PUBLISHER_CONTACT_EMAIL,
   SUKARTRONICS_FAQS,
 } from '../data/educationalContent';
-import { CIRCUIT_PRESETS } from '../data/presets';
+import { FEATURED_STARTER_CIRCUITS } from '../data/presets';
 import { ComponentCategory } from '../types/circuit';
 import { AdBannerSlotData } from '../utils/adBannerStorage';
 import { AdSenseConfig } from '../utils/adsense';
@@ -31,6 +30,7 @@ interface SukartronicsWebpageProps {
   savedProjectsCount: number;
   adBanners: AdBannerSlotData[];
   adsenseConfig: AdSenseConfig;
+  onOpenSupportModal: () => void;
 }
 
 const COOKIE_NOTICE_STORAGE_KEY = 'sukartronics_cookie_notice_v1';
@@ -110,6 +110,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   savedProjectsCount,
   adBanners,
   adsenseConfig,
+  onOpenSupportModal,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [subPage, setSubPage] = useState<WebpageSubPage>(() =>
@@ -209,11 +210,11 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   return (
     <div
       ref={scrollContainerRef}
-      className="fixed inset-0 overflow-y-auto overscroll-y-contain bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth"
+      className="fixed inset-0 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth"
     >
-      {/* Strict 3-Zone Top Bar Contract */}
+      {/* Strict 3-Zone Top Bar Contract (Single line, slides sideways if ultra-narrow) */}
       <header className="sticky top-0 z-30 bg-[#FAF9F6]/95 dark:bg-[#0E1218]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex flex-nowrap items-center justify-between gap-3 sm:gap-6 h-scroll-bar">
           {/* Zone 1: Single clean wordmark */}
           <a
             href="#top"
@@ -308,10 +309,10 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <button
               type="button"
               onClick={onLaunchWorkbench}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Open Workbench</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             </button>
           </div>
         </div>
@@ -325,6 +326,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             onLaunchWorkbench={onLaunchWorkbench}
             onLaunchWithTemplate={onLaunchWithTemplate}
             onLaunchWithComponent={onLaunchWithComponent}
+            onOpenSupportModal={onOpenSupportModal}
           />
         ) : (
           <>
@@ -612,7 +614,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                       <button
                         type="button"
                         onClick={() => navigateToSubPage({ type: 'guide', slug: guide.slug })}
@@ -683,11 +685,11 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   </h2>
                 </div>
 
-                {/* Interactive Category Filter Buttons */}
+                {/* Interactive Category Filter Buttons (Single-line sideways slide) */}
                 <div
                   role="tablist"
                   aria-label="Filter component preview by category"
-                  className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-zinc-200/70 dark:bg-[#11151D] border border-zinc-200 dark:border-[#222936]"
+                  className="max-w-full flex flex-nowrap items-center gap-1 p-1 rounded-lg bg-zinc-200/70 dark:bg-[#11151D] border border-zinc-200 dark:border-[#222936] h-scroll-bar"
                 >
                   {CATALOG_TABS.map((tab) => {
                     const active = activeCatalogTab === tab.id;
@@ -769,14 +771,22 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {CIRCUIT_PRESETS.slice(0, 3).map((preset) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {FEATURED_STARTER_CIRCUITS.map((preset) => (
                   <div
                     key={preset.id}
                     className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col justify-between gap-5"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
+                        {preset.categoryLabel && (
+                          <>
+                            <span className="text-amber-700 dark:text-amber-400">
+                              {preset.categoryLabel}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
                         <span>{preset.config.components.length} parts</span>
                         <span aria-hidden="true">·</span>
                         <span>{preset.config.wires.length} traces</span>
@@ -794,7 +804,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                       onClick={() => onLaunchWithTemplate(preset.id)}
                       className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-zinc-900 dark:bg-[#1C2432] hover:bg-amber-500 hover:text-zinc-950 text-zinc-100 transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      <span>Open Template</span>
+                      <span>Open Starter Circuit</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -870,15 +880,16 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
               <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-sm">
                 Free browser-based microcontroller simulator, interactive solderless breadboard workspace, and electronics engineering reference library.
               </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Contact:{' '}
-                <a
-                  href={`mailto:${PUBLISHER_CONTACT_EMAIL}`}
-                  className="hover:text-amber-700 dark:hover:text-amber-400 underline underline-offset-2"
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={onOpenSupportModal}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-[#273040] bg-white dark:bg-[#131822] text-zinc-800 dark:text-zinc-200 hover:border-amber-500/70 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {PUBLISHER_CONTACT_EMAIL}
-                </a>
-              </p>
+                  <span>Feedback &amp; Support</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-amber-500" />
+                </button>
+              </div>
             </div>
 
             <div className="md:col-span-3 space-y-2.5 text-xs sm:text-sm">

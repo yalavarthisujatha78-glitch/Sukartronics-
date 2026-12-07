@@ -13,8 +13,10 @@ import {
   Send,
   Terminal,
   Trash2,
+  Usb,
 } from 'lucide-react';
 import { CompileResult, SerialEntry, WorkspaceConfig } from '../types/circuit';
+import { FlashBuildTab } from './FlashBuildModal';
 
 export type CodeTab = 'sketch' | 'diagram' | 'serial' | 'hex';
 
@@ -29,6 +31,7 @@ interface CodeWorkbenchProps {
   compileResult: CompileResult | null;
   onCompile: () => void;
   onExportHex: () => void;
+  onOpenFlashBuildModal: (tab?: FlashBuildTab) => void;
   onSaveWorkspaceJson: () => void;
   activeTab: CodeTab;
   onTabChange: (tab: CodeTab) => void;
@@ -111,6 +114,7 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
   compileResult,
   onCompile,
   onExportHex,
+  onOpenFlashBuildModal,
   onSaveWorkspaceJson,
   activeTab,
   onTabChange,
@@ -190,15 +194,15 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
   };
 
   const tabs: { id: CodeTab; label: string; icon: React.ReactNode; count?: number }[] = [
-    { id: 'sketch', label: 'sketch.ino', icon: <Code2 className="w-3.5 h-3.5" /> },
-    { id: 'diagram', label: 'workspace.json', icon: <FileJson className="w-3.5 h-3.5" /> },
+    { id: 'sketch', label: 'Sketch', icon: <Code2 className="w-3.5 h-3.5 shrink-0" /> },
+    { id: 'diagram', label: 'JSON', icon: <FileJson className="w-3.5 h-3.5 shrink-0" /> },
     {
       id: 'serial',
       label: 'Serial',
-      icon: <Terminal className="w-3.5 h-3.5" />,
+      icon: <Terminal className="w-3.5 h-3.5 shrink-0" />,
       count: serialLogs.length > 0 ? serialLogs.length : undefined,
     },
-    { id: 'hex', label: 'Build & HEX', icon: <Cpu className="w-3.5 h-3.5" /> },
+    { id: 'hex', label: 'HEX', icon: <Cpu className="w-3.5 h-3.5 shrink-0" /> },
   ];
 
   return (
@@ -206,9 +210,9 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
       aria-label="Microcontroller C++ Code and Firmware Workbench"
       className="flex flex-col h-full bg-[#FAF9F6] dark:bg-[#10141B] border-l border-zinc-200 dark:border-[#222936]"
     >
-      {/* Top Tabs Strip */}
-      <div className="flex items-center justify-between gap-2 px-2.5 pt-2 bg-[#F4F3EF] dark:bg-[#0D1016] border-b border-zinc-200 dark:border-[#222936] shrink-0">
-        <div className="flex items-center gap-0.5 overflow-x-auto" role="tablist">
+      {/* Top Tabs Strip (Single-line sideways slide) */}
+      <div className="flex flex-nowrap items-center justify-between gap-1.5 px-2 pt-1.5 bg-[#F4F3EF] dark:bg-[#0D1016] border-b border-zinc-200 dark:border-[#222936] shrink-0">
+        <div className="flex-1 min-w-0 flex flex-nowrap items-center gap-0.5 h-scroll-bar" role="tablist">
           {tabs.map((t) => {
             const active = activeTab === t.id;
             return (
@@ -218,7 +222,7 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onTabChange(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-t-md border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-t-md border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'border-amber-500 text-zinc-900 dark:text-zinc-50 bg-[#FAF9F6] dark:bg-[#10141B]'
                     : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
@@ -243,9 +247,9 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
             type="button"
             onClick={handleCopyCode}
             title="Copy content"
-            className="mb-1.5 inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1C2330] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors shrink-0 cursor-pointer"
+            className="mb-1 inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1C2330] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-teal-500" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-teal-500 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         )}
@@ -299,34 +303,36 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
             </div>
           </div>
 
-          {/* Bottom Editor Action Deck — Separate Save JSON, Compile, and HEX buttons */}
-          <div className="px-3 py-2 border-t border-zinc-200 dark:border-[#222936] bg-[#F4F3EF] dark:bg-[#0E1218] flex items-center justify-between gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onSaveWorkspaceJson}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white dark:bg-[#171C26] border border-zinc-300/80 dark:border-[#262F40] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1E2634] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <FileJson className="w-3.5 h-3.5 text-amber-500" />
-              Save JSON
-            </button>
+          {/* Bottom Editor Action Deck — Single-line sideways slide */}
+          <div className="px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-zinc-200 dark:border-[#222936] bg-[#F4F3EF] dark:bg-[#0E1218] h-scroll-bar shrink-0">
+            <div className="flex flex-nowrap items-center justify-between gap-2 w-max min-w-full">
+              <button
+                type="button"
+                onClick={onSaveWorkspaceJson}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white dark:bg-[#171C26] border border-zinc-300/80 dark:border-[#262F40] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1E2634] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <FileJson className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                Save .json
+              </button>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onCompile}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Hammer className="w-3.5 h-3.5" />
-                Compile
-              </button>
-              <button
-                type="button"
-                onClick={onExportHex}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Download className="w-3.5 h-3.5" />
-                HEX
-              </button>
+              <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onCompile}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Hammer className="w-3.5 h-3.5 shrink-0" />
+                  Compile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenFlashBuildModal('flash')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Usb className="w-3.5 h-3.5 shrink-0" />
+                  Flash &amp; HEX
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -335,35 +341,37 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
       {/* TAB 2: WORKSPACE JSON */}
       {activeTab === 'diagram' && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-3 py-2 bg-[#F4F3EF] dark:bg-[#131821] border-b border-zinc-200 dark:border-[#1E2533] flex items-center justify-between gap-2 shrink-0">
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Complete workspace config (parts, traces &amp; C++ sketch)
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const res = onApplyWorkspaceJson(diagramDraft);
-                  if (res.ok) {
-                    setDiagramError(null);
-                    setDiagramApplied(true);
-                    setTimeout(() => setDiagramApplied(false), 1800);
-                  } else {
-                    setDiagramError(res.error || 'Invalid JSON configuration');
-                  }
-                }}
-                className="px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer"
-              >
-                {diagramApplied ? 'Applied' : 'Apply JSON'}
-              </button>
-              <button
-                type="button"
-                onClick={onSaveWorkspaceJson}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-zinc-200 dark:bg-[#1D2432] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-100 transition-colors cursor-pointer"
-              >
-                <Download className="w-3 h-3" />
-                Save .json
-              </button>
+          <div className="px-3 py-2 bg-[#F4F3EF] dark:bg-[#131821] border-b border-zinc-200 dark:border-[#1E2533] h-scroll-bar shrink-0">
+            <div className="flex flex-nowrap items-center justify-between gap-2 w-max min-w-full">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 whitespace-nowrap shrink-0">
+                Workspace JSON (parts, traces &amp; C++)
+              </span>
+              <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = onApplyWorkspaceJson(diagramDraft);
+                    if (res.ok) {
+                      setDiagramError(null);
+                      setDiagramApplied(true);
+                      setTimeout(() => setDiagramApplied(false), 1800);
+                    } else {
+                      setDiagramError(res.error || 'Invalid JSON configuration');
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {diagramApplied ? 'Applied' : 'Apply JSON'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onSaveWorkspaceJson}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-zinc-200 dark:bg-[#1D2432] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Download className="w-3 h-3 shrink-0" />
+                  Save .json
+                </button>
+              </div>
             </div>
           </div>
 
@@ -477,11 +485,11 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onExportHex}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white cursor-pointer"
+                onClick={() => onOpenFlashBuildModal('flash')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-3.5 h-3.5" />
-                HEX
+                <Usb className="w-3.5 h-3.5" />
+                Flash &amp; BOM
               </button>
             </div>
           </div>

@@ -83,3 +83,31 @@
 .dark ::-webkit-scrollbar-thumb:hover {
   background: rgba(245, 158, 11, 0.6);
 }
+
+/* Smooth single-line sideways sliding bars (no wrapping onto new lines) */
+.h-scroll-bar {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(161, 161, 170, 0.35) transparent;
+}
+
+.h-scroll-bar::-webkit-scrollbar {
+  height: 3px;
+}
+
+.h-scroll-bar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.h-scroll-bar::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.35);
+  border-radius: 9999px;
+}
+
+.h-scroll-bar:hover::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.6);
+}
+

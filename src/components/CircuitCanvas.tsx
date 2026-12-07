@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertOctagon,
+  AlertTriangle,
+  CheckCircle2,
   Copy,
   Grid,
   Maximize2,
@@ -9,15 +12,20 @@ import {
   Redo2,
   RotateCcw,
   RotateCw,
+  ShieldAlert,
   Square,
   Trash2,
   Undo2,
   Volume2,
   VolumeX,
+  X,
+  Zap,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import { COMPONENT_MAP, WIRE_COLORS } from '../data/componentsCatalog';
+import { FEATURED_STARTER_CIRCUITS } from '../data/presets';
+import { computeNe555Timing } from '../engine/cppSimulator';
 import {
   buildPreviewWirePath,
   getComponentWorldRect,
@@ -25,7 +33,7 @@ import {
   PinWorldGeom,
   routeAllWires,
 } from '../engine/wireRouter';
-import { PlacedComponent, SimulationSnapshot, WireConnection } from '../types/circuit';
+import { ErcReport, PlacedComponent, SimulationSnapshot, WireConnection } from '../types/circuit';
 import {
   BREADBOARD_GEOMETRIES,
   getBreadboardStripGroup,
@@ -34,11 +42,14 @@ import {
 } from '../utils/breadboard';
 import { formatOhms, getComponentValueSpec, getDisplayedComponentValue } from '../utils/componentValues';
 import { ComponentSvg } from './ComponentSvg';
+import { ErcHealthPanel } from './ErcHealthPanel';
 
 interface CircuitCanvasProps {
   components: PlacedComponent[];
   wires: WireConnection[];
   snapshot: SimulationSnapshot;
+  ercReport: ErcReport;
+  fitViewToken?: number;
   selectedComponentId: string | null;
   selectedWireId: string | null;
   activeWireColor: string;
@@ -66,6 +77,7 @@ interface CircuitCanvasProps {
   onUndo: () => void;
   onRedo: () => void;
   onToggleAudio: () => void;
+  onLoadStarterCircuit: (presetId: string) => void;
 }
 
 
@@ -101,6 +113,8 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
   components,
   wires,
   snapshot,
+  ercReport,
+  fitViewToken,
   selectedComponentId,
   selectedWireId,
   activeWireColor,
@@ -128,6 +142,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
   onUndo,
   onRedo,
   onToggleAudio,
+  onLoadStarterCircuit,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -139,6 +154,8 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
 
   const [showGrid, setShowGrid] = useState(true);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [ercPanelOpen, setErcPanelOpen] = useState(false);
+  const [quickStartDismissed, setQuickStartDismissed] = useState(false);
   const hasAutoFittedRef = useRef(false);
 
   // Wire drawing & breadboard continuity highlight state
@@ -332,12 +349,19 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
     return () => observer.disconnect();
   }, [handleFitView]);
 
+  // Auto-fit whenever a new project or starter circuit is loaded
+  useEffect(() => {
+    if (!fitViewToken) return;
+    const raf = window.requestAnimationFrame(() => {
+      handleFitView();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [fitViewToken, handleFitView]);
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
-    const compType =
-      e.dataTransfer.getData('application/sukartronics-component') ||
-      e.dataTransfer.getData('application/circuitforge-component');
+    const compType = e.dataTransfer.getData('application/sukartronics-component');
     if (!compType) return;
     const def = COMPONENT_MAP[compType];
     if (!def) return;
@@ -660,150 +684,186 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
       aria-label="Circuit Drag-and-Drop Workspace"
       className="relative flex-1 min-h-0 h-full overflow-hidden bg-[#F1EFE9] dark:bg-[#0D1117] flex flex-col"
     >
-      {/* Top Instrument Simulation & Canvas Controls Bar */}
-      <div className="shrink-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#FAF9F6]/95 dark:bg-[#11151D]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
-        {/* Left: Simulation Playback Deck */}
-        <div className="flex items-center gap-1.5">
-          {!snapshot.running ? (
-            <button
-              type="button"
-              onClick={onStartSim}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              Run Simulation
-            </button>
-          ) : (
-            <>
+      {/* Top Instrument Simulation & Canvas Controls Bar (Single-line sideways slide) */}
+      <div className="shrink-0 z-20 h-scroll-bar px-3 py-2 bg-[#FAF9F6]/95 dark:bg-[#11151D]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
+        <div className="flex flex-nowrap items-center justify-between gap-3 w-max min-w-full">
+          {/* Left: Simulation Playback Deck */}
+          <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+            {!snapshot.running ? (
               <button
                 type="button"
-                onClick={onRestartSim}
-                title="Restart Simulation"
-                className="p-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white transition-colors cursor-pointer"
+                onClick={onStartSim}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                <span>Run Simulation</span>
               </button>
-              <button
-                type="button"
-                onClick={snapshot.paused ? onResumeSim : onPauseSim}
-                title={snapshot.paused ? 'Resume Simulation' : 'Pause Simulation'}
-                className="p-1.5 rounded-lg bg-zinc-200 dark:bg-[#1F2633] hover:bg-zinc-300 dark:hover:bg-[#2A3344] text-zinc-800 dark:text-zinc-100 transition-colors cursor-pointer"
-              >
-                {snapshot.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={onStopSim}
-                title="Stop Simulation"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Square className="w-3 h-3 fill-current" />
-                Stop
-              </button>
-            </>
-          )}
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onRestartSim}
+                  title="Restart Simulation"
+                  className="p-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white transition-colors shrink-0 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={snapshot.paused ? onResumeSim : onPauseSim}
+                  title={snapshot.paused ? 'Resume Simulation' : 'Pause Simulation'}
+                  className="p-1.5 rounded-lg bg-zinc-200 dark:bg-[#1F2633] hover:bg-zinc-300 dark:hover:bg-[#2A3344] text-zinc-800 dark:text-zinc-100 transition-colors shrink-0 cursor-pointer"
+                >
+                  {snapshot.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={onStopSim}
+                  title="Stop Simulation"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Square className="w-3 h-3 fill-current" />
+                  Stop
+                </button>
+              </>
+            )}
 
-          {/* Recessed Chronograph Timer Readout */}
-          <div className="ml-1 flex items-center gap-2 text-xs font-mono tabular-nums text-zinc-800 dark:text-amber-300 px-2.5 py-1 rounded-md bg-white dark:bg-[#090C11] border border-zinc-200 dark:border-[#242C3B]">
-            <span>{formatSimTime(snapshot.elapsedMs)}</span>
-            <span aria-hidden="true" className="text-zinc-400 dark:text-zinc-600">·</span>
-            <span className="font-sans text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
-              {snapshot.running ? (snapshot.paused ? 'Paused' : 'Live') : 'Ready'}
-            </span>
-          </div>
+            {/* Recessed Chronograph Timer Readout */}
+            <div className="ml-1 flex items-center gap-2 text-xs font-mono tabular-nums text-zinc-800 dark:text-amber-300 px-2.5 py-1 rounded-md bg-white dark:bg-[#090C11] border border-zinc-200 dark:border-[#242C3B] whitespace-nowrap shrink-0">
+              <span>{formatSimTime(snapshot.elapsedMs)}</span>
+              <span aria-hidden="true" className="text-zinc-400 dark:text-zinc-600">·</span>
+              <span className="font-sans text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+                {snapshot.running ? (snapshot.paused ? 'Paused' : 'Live') : 'Ready'}
+              </span>
+            </div>
 
-          <button
-            type="button"
-            onClick={onToggleAudio}
-            title={audioEnabled ? 'Mute Piezo Audio' : 'Unmute Piezo Audio'}
-            className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer"
-          >
-            {audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={onToggleAudio}
+              title={audioEnabled ? 'Mute Piezo Audio' : 'Unmute Piezo Audio'}
+              className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors shrink-0 cursor-pointer"
+            >
+              {audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            </button>
 
-        {/* Right: Wire Color Selector + Canvas Precision Controls */}
-        <div className="flex items-center gap-2">
-          <div className="hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0A0D13] border border-zinc-200 dark:border-[#242C3B]">
-            <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mr-1">Trace</span>
-            {WIRE_COLORS.slice(0, 7).map((wc) => (
-              <button
-                key={wc.value}
-                type="button"
-                title={`${wc.name} wire`}
-                onClick={() => {
-                  onChangeWireColor(wc.value);
-                  if (selectedWireId) onUpdateWireColor(selectedWireId, wc.value);
-                }}
-                className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${
-                  activeWireColor === wc.value
-                    ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#0A0D13] scale-110'
-                    : 'hover:scale-110'
-                }`}
-                style={{ backgroundColor: wc.value }}
-              />
-            ))}
-          </div>
-
-          <div className="flex items-center gap-0.5">
+            {/* Bench-Ready Circuit Health / ERC Panel Toggle */}
             <button
               type="button"
-              onClick={onUndo}
-              disabled={!canUndo}
-              title="Undo"
-              className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] disabled:opacity-35 transition-colors cursor-pointer"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={onRedo}
-              disabled={!canRedo}
-              title="Redo"
-              className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] disabled:opacity-35 transition-colors cursor-pointer"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-            </button>
-            <div className="w-px h-4 bg-zinc-300 dark:bg-[#273040] mx-1" />
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.45, +(z - 0.12).toFixed(2)))}
-              title="Zoom Out"
-              className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors cursor-pointer"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <span className="text-[11px] font-mono tabular-nums text-zinc-600 dark:text-zinc-400 w-10 text-center">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(2, +(z + 0.12).toFixed(2)))}
-              title="Zoom In"
-              className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors cursor-pointer"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleFitView}
-              title="Fit Circuit to View"
-              className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors cursor-pointer"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowGrid((g) => !g)}
-              title="Toggle Precision PCB Grid (G)"
-              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                showGrid
-                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                  : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533]'
+              onClick={() => setErcPanelOpen((open) => !open)}
+              title="Toggle Bench-Ready Electrical Rule Check (ERC) panel"
+              aria-expanded={ercPanelOpen}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                ercReport.criticalCount > 0
+                  ? ercPanelOpen
+                    ? 'bg-red-600 text-white border-red-500'
+                    : 'bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/45 hover:bg-red-500/20'
+                  : ercReport.warningCount > 0
+                  ? ercPanelOpen
+                    ? 'bg-amber-500 text-zinc-950 border-amber-400'
+                    : 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/45 hover:bg-amber-500/20'
+                  : ercPanelOpen
+                  ? 'bg-teal-600 text-white border-teal-500'
+                  : 'bg-teal-500/10 text-teal-800 dark:text-teal-300 border-teal-500/35 hover:bg-teal-500/20'
               }`}
             >
-              <Grid className="w-3.5 h-3.5" />
+              {ercReport.criticalCount > 0 ? (
+                <AlertOctagon className="w-3.5 h-3.5 shrink-0" />
+              ) : ercReport.warningCount > 0 ? (
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="tabular-nums">
+                {ercReport.issues.length === 0
+                  ? 'ERC OK'
+                  : `ERC: ${ercReport.issues.length}`}
+              </span>
             </button>
+          </div>
+
+          {/* Right: Wire Color Selector + Canvas Precision Controls */}
+          <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0A0D13] border border-zinc-200 dark:border-[#242C3B] shrink-0">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mr-1 whitespace-nowrap">Trace</span>
+              {WIRE_COLORS.slice(0, 7).map((wc) => (
+                <button
+                  key={wc.value}
+                  type="button"
+                  title={`${wc.name} wire`}
+                  onClick={() => {
+                    onChangeWireColor(wc.value);
+                    if (selectedWireId) onUpdateWireColor(selectedWireId, wc.value);
+                  }}
+                  className={`w-4 h-4 rounded-full transition-transform shrink-0 cursor-pointer ${
+                    activeWireColor === wc.value
+                      ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#0A0D13] scale-110'
+                      : 'hover:scale-110'
+                  }`}
+                  style={{ backgroundColor: wc.value }}
+                />
+              ))}
+            </div>
+
+            <div className="flex flex-nowrap items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={onUndo}
+                disabled={!canUndo}
+                title="Undo"
+                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onRedo}
+                disabled={!canRedo}
+                title="Redo"
+                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
+              >
+                <Redo2 className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-4 bg-zinc-300 dark:bg-[#273040] mx-1 shrink-0" />
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.45, +(z - 0.12).toFixed(2)))}
+                title="Zoom Out"
+                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors shrink-0 cursor-pointer"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-[11px] font-mono tabular-nums text-zinc-600 dark:text-zinc-400 w-10 text-center shrink-0">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(2, +(z + 0.12).toFixed(2)))}
+                title="Zoom In"
+                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors shrink-0 cursor-pointer"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleFitView}
+                title="Fit Circuit to View"
+                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors shrink-0 cursor-pointer"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowGrid((g) => !g)}
+                title="Toggle Precision PCB Grid (G)"
+                className={`p-1.5 rounded-md transition-colors shrink-0 cursor-pointer ${
+                  showGrid
+                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533]'
+                }`}
+              >
+                <Grid className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -872,19 +932,99 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
           </div>
         )}
 
-        {/* Empty Board Prompt */}
-        {components.length === 0 && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="text-center max-w-xs px-6 py-5 rounded-xl border border-dashed border-zinc-400/60 dark:border-[#2C3547] bg-white/80 dark:bg-[#121720]/80">
-              <p className="font-display text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Drop Microcontrollers or ICs Here
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                Drag parts from the left catalog, click pins to route orthogonal traces, and long-press any part to reposition it.
-              </p>
+        {/* Collapsible Circuit Health / Bench ERC Panel */}
+        <ErcHealthPanel
+          open={ercPanelOpen}
+          report={ercReport}
+          selectedComponentId={selectedComponentId}
+          onClose={() => setErcPanelOpen(false)}
+          onSelectComponent={(compId) => {
+            onSelectComponent(compId);
+            onSelectWire(null);
+          }}
+        />
+
+        {/* Dismissible Quick-Start Starter Circuits Banner when Canvas or Breadboard is Empty */}
+        {(() => {
+          const isBoardEmpty =
+            components.length === 0 ||
+            (wires.length === 0 && components.every((c) => isBreadboardType(c.type)));
+          if (!isBoardEmpty) return null;
+
+          if (quickStartDismissed) {
+            return (
+              <div
+                className="absolute bottom-4 left-4 z-20 pointer-events-auto"
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={() => setQuickStartDismissed(false)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-[#2A3346] bg-[#FAF9F6]/95 dark:bg-[#10151F]/95 text-zinc-800 dark:text-zinc-200 hover:border-amber-500/70 shadow-lg transition-colors cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Show Starter Circuits</span>
+                </button>
+              </div>
+            );
+          }
+
+          return (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              className="absolute inset-0 z-20 flex items-center justify-center p-4 pointer-events-none"
+            >
+              <div className="pointer-events-auto w-full max-w-xl max-h-full overflow-y-auto rounded-2xl border border-zinc-300 dark:border-[#2A3346] bg-[#FAF9F6]/96 dark:bg-[#10151F]/96 backdrop-blur-md shadow-2xl">
+                <div className="px-5 py-3 border-b border-zinc-200 dark:border-[#222936] flex items-start justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-amber-500 shrink-0" />
+                      <h3 className="font-display text-sm font-bold text-zinc-950 dark:text-zinc-50">
+                        Quick-Start: Load a Working Circuit in 1 Click
+                      </h3>
+                    </div>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                      Or drag components from the left catalog onto the empty breadboard.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setQuickStartDismissed(true)}
+                    aria-label="Dismiss quick-start banner"
+                    className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1E2636] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {FEATURED_STARTER_CIRCUITS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => onLoadStarterCircuit(preset.id)}
+                      className="text-left p-3 rounded-xl border border-zinc-200 dark:border-[#242D3E] bg-white dark:bg-[#0B0F16] hover:border-amber-500/75 transition-colors cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-xs font-bold text-zinc-950 dark:text-zinc-50 truncate">
+                          {preset.shortTitle || preset.name}
+                        </span>
+                        {preset.categoryLabel && (
+                          <span className="font-mono text-[10px] text-amber-700 dark:text-amber-400 shrink-0">
+                            {preset.categoryLabel}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-snug">
+                        {preset.summary}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* World Stage */}
         <div
@@ -1037,6 +1177,59 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   interactive={!isMoving}
                   onPropChange={(patch) => onUpdateComponentProps(comp.id, patch)}
                 />
+
+                {/* Real-Time Bench ERC Warning / Critical Badge on Affected Components */}
+                {(() => {
+                  const compIssues = ercReport.byComponentId[comp.id];
+                  if (!compIssues || compIssues.length === 0) return null;
+                  const hasCritical = compIssues.some((i) => i.severity === 'critical');
+                  return (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectComponent(comp.id);
+                        onSelectWire(null);
+                        setErcPanelOpen(true);
+                      }}
+                      title={`${compIssues[0].title}: ${compIssues[0].explanation}`}
+                      aria-label={`Circuit health alert on ${def.name}: ${compIssues[0].title}`}
+                      className={`absolute -top-2.5 -right-2.5 z-30 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[9px] font-bold shadow-md border cursor-pointer transition-transform hover:scale-110 ${
+                        hasCritical
+                          ? 'bg-red-600 text-white border-red-200/80'
+                          : 'bg-amber-500 text-zinc-950 border-amber-200/80'
+                      }`}
+                    >
+                      {hasCritical ? (
+                        <AlertOctagon className="w-2.5 h-2.5 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                      )}
+                      {compIssues.length > 1 && <span className="tabular-nums">{compIssues.length}</span>}
+                    </button>
+                  );
+                })()}
+
+                {/* Live NE555 Astable Frequency & Duty-Cycle Readout */}
+                {comp.type === 'ic-ne555' && (() => {
+                  const runtimeState = snapshot.components[comp.id];
+                  const timing = computeNe555Timing(comp, components, wires);
+                  const freq = runtimeState?.frequency ?? timing.frequencyHz;
+                  const duty = runtimeState?.dutyCycle ?? timing.dutyCyclePct;
+                  const freqLabel =
+                    freq >= 1000
+                      ? `${(freq / 1000).toFixed(2)} kHz`
+                      : `${freq.toFixed(freq < 10 ? 2 : 1)} Hz`;
+                  return (
+                    <div
+                      title={`NE555 Astable Output (${timing.hasExternalNetwork ? 'Calculated from wired R1/R2/C1' : 'Default astable estimate'})`}
+                      className="absolute left-1/2 -translate-x-1/2 -top-6 px-2 py-0.5 rounded-md bg-zinc-950/92 text-teal-300 border border-teal-500/45 font-mono text-[9px] font-semibold whitespace-nowrap pointer-events-none shadow-md tabular-nums z-20"
+                    >
+                      {freqLabel} · {duty.toFixed(1)}%
+                    </div>
+                  );
+                })()}
 
                 {/* Live Custom Value / Tag Silkscreen Caption on Canvas */}
                 {(() => {
@@ -1204,25 +1397,55 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
         </div>
       </div>
 
-      {/* Bottom Contextual Component / Wire Inspector Bar */}
+      {/* Bottom Contextual Component / Wire Inspector Bar (Organized Line by Line) */}
       {(selectedComp && selectedCompDef) || selectedWire ? (
-        <div className="shrink-0 z-20 px-3 sm:px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] max-h-[42dvh] overflow-y-auto bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs">
+        <div className="shrink-0 z-20 px-3 sm:px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] max-h-[42dvh] overflow-y-auto bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] text-xs space-y-2">
           {selectedComp && selectedCompDef ? (
             <>
-              <div className="flex flex-wrap items-center gap-3">
-                <div>
+              {/* Row 1: Component Details + Rotate / Duplicate / Delete Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                   <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                     {selectedCompDef.name}
                   </span>
-                  <span className="text-zinc-400 mx-1.5">·</span>
+                  <span className="text-zinc-400">·</span>
                   <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
                     {selectedCompDef.partNumber || selectedComp.id}
                   </span>
                 </div>
 
-                {/* Universal Custom Value Editor (Available for All Components) */}
-                {selectedValueSpec && !isBreadboardType(selectedComp.type) && (
-                  <div className="flex flex-wrap items-center gap-1.5 pl-2.5 border-l border-zinc-300 dark:border-[#283142]">
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onRotateComponent(selectedComp.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-200/80 dark:bg-[#1C2330] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 shrink-0" />
+                    Rotate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDuplicateComponent(selectedComp.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-200/80 dark:bg-[#1C2330] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5 shrink-0" />
+                    Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteComponent(selectedComp.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/12 hover:bg-red-500/22 text-red-600 dark:text-red-400 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Component Value, Unit, Rating & Tag */}
+              {selectedValueSpec && !isBreadboardType(selectedComp.type) && (
+                <div className="space-y-1.5 pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  <div className="flex flex-wrap items-center gap-2">
                     <label className="inline-flex items-center gap-1.5">
                       <span className="text-zinc-600 dark:text-zinc-400 font-medium whitespace-nowrap">
                         {selectedValueSpec.label}:
@@ -1286,43 +1509,67 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                       </span>
                     ) : null}
 
-                    {selectedValueSpec.presets && selectedValueSpec.presets.length > 0 && (
-                      <div className="flex items-center gap-1 ml-0.5">
-                        {selectedValueSpec.presets.slice(0, 5).map((preset) => {
-                          const currentVal =
-                            selectedComp.props[selectedValueSpec.propKey] ??
-                            selectedCompDef.defaultProps?.[selectedValueSpec.propKey];
-                          const isActive = String(currentVal) === String(preset);
-                          const isOhmKey =
-                            selectedValueSpec.propKey === 'ohms' ||
-                            selectedValueSpec.propKey === 'maxOhms';
-                          const presetText =
-                            isOhmKey && typeof preset === 'number'
-                              ? formatOhms(preset)
-                              : `${preset}${selectedValueSpec.units ? '' : selectedValueSpec.unit || ''}`;
-                          return (
-                            <button
-                              key={String(preset)}
-                              type="button"
-                              onClick={() =>
-                                onUpdateComponentProps(selectedComp.id, {
-                                  [selectedValueSpec.propKey]: preset,
-                                })
-                              }
-                              className={`px-1.5 py-0.5 rounded font-mono text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
-                                isActive
-                                  ? 'bg-amber-500 text-zinc-950 font-semibold'
-                                  : 'bg-zinc-200/80 dark:bg-[#1D2432] hover:bg-zinc-300 dark:hover:bg-[#283246] text-zinc-700 dark:text-zinc-300'
-                              }`}
-                            >
-                              {presetText}
-                            </button>
-                          );
-                        })}
-                      </div>
+                    {/* Parametric Resistor Wattage Rating Selector */}
+                    {selectedComp.type === 'resistor' && (
+                      <label className="inline-flex items-center gap-1">
+                        <span className="text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Rating:</span>
+                        <select
+                          aria-label="Resistor wattage rating"
+                          value={String(selectedComp.props.wattage ?? 0.25)}
+                          onChange={(e) =>
+                            onUpdateComponentProps(selectedComp.id, { wattage: Number(e.target.value) })
+                          }
+                          className="px-1.5 py-1 rounded-md font-mono text-[11px] bg-white dark:bg-[#0A0D12] border border-zinc-300 dark:border-[#2C364A] text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
+                        >
+                          <option value="0.25">1/4 W (0.25W)</option>
+                          <option value="0.5">1/2 W (0.5W)</option>
+                          <option value="1">1 W</option>
+                          <option value="2">2 W</option>
+                          <option value="5">5 W</option>
+                        </select>
+                      </label>
                     )}
 
-                    <label className="inline-flex items-center gap-1 ml-1">
+                    {/* Parametric Capacitor Voltage Rating Selector */}
+                    {(selectedComp.type === 'capacitor-ceramic' ||
+                      selectedComp.type === 'capacitor-electrolytic' ||
+                      selectedComp.type === 'cap-film' ||
+                      selectedComp.type === 'cap-tantalum') && (
+                      <label className="inline-flex items-center gap-1">
+                        <span className="text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Voltage:</span>
+                        <select
+                          aria-label="Capacitor voltage rating"
+                          value={String(
+                            selectedComp.props.voltageRating ??
+                              (selectedComp.type === 'cap-film'
+                                ? 250
+                                : selectedComp.type === 'capacitor-ceramic'
+                                ? 50
+                                : 25)
+                          )}
+                          onChange={(e) =>
+                            onUpdateComponentProps(selectedComp.id, {
+                              voltageRating: Number(e.target.value),
+                            })
+                          }
+                          className="px-1.5 py-1 rounded-md font-mono text-[11px] bg-white dark:bg-[#0A0D12] border border-zinc-300 dark:border-[#2C364A] text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
+                        >
+                          <option value="16">16V</option>
+                          <option value="25">25V</option>
+                          <option value="50">50V</option>
+                          <option value="100">100V</option>
+                          {selectedComp.type === 'cap-film' && (
+                            <>
+                              <option value="250">250V</option>
+                              <option value="400">400V</option>
+                              <option value="630">630V</option>
+                            </>
+                          )}
+                        </select>
+                      </label>
+                    )}
+
+                    <label className="inline-flex items-center gap-1">
                       <span className="text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Tag:</span>
                       <input
                         type="text"
@@ -1336,31 +1583,73 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                       />
                     </label>
                   </div>
-                )}
 
-                {/* Component-Specific Live Controls */}
-                {selectedComp.type === 'led' && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-zinc-500 dark:text-zinc-400">Lens:</span>
-                    {LED_PRESET_COLORS.map((c) => (
-                      <button
-                        key={c.value}
-                        type="button"
-                        title={c.name}
-                        onClick={() => onUpdateComponentProps(selectedComp.id, { color: c.value })}
-                        className={`w-4 h-4 rounded-full cursor-pointer ${
-                          selectedComp.props.color === c.value
-                            ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#11151D]'
-                            : ''
-                        }`}
-                        style={{ backgroundColor: c.value }}
-                      />
-                    ))}
-                  </div>
-                )}
+                  {/* Row 3: Quick Standard Value Presets */}
+                  {selectedValueSpec.presets && selectedValueSpec.presets.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mr-1">
+                        Presets:
+                      </span>
+                      {selectedValueSpec.presets.slice(0, 9).map((preset) => {
+                        const currentVal =
+                          selectedComp.props[selectedValueSpec.propKey] ??
+                          selectedCompDef.defaultProps?.[selectedValueSpec.propKey];
+                        const isActive = String(currentVal) === String(preset);
+                        const isOhmKey =
+                          selectedValueSpec.propKey === 'ohms' ||
+                          selectedValueSpec.propKey === 'maxOhms';
+                        const presetText =
+                          isOhmKey && typeof preset === 'number'
+                            ? formatOhms(preset)
+                            : `${preset}${selectedValueSpec.units ? '' : selectedValueSpec.unit || ''}`;
+                        return (
+                          <button
+                            key={String(preset)}
+                            type="button"
+                            onClick={() =>
+                              onUpdateComponentProps(selectedComp.id, {
+                                [selectedValueSpec.propKey]: preset,
+                              })
+                            }
+                            className={`px-1.5 py-0.5 rounded font-mono text-[10px] transition-colors cursor-pointer whitespace-nowrap ${
+                              isActive
+                                ? 'bg-amber-500 text-zinc-950 font-semibold'
+                                : 'bg-zinc-200/80 dark:bg-[#1D2432] hover:bg-zinc-300 dark:hover:bg-[#283246] text-zinc-700 dark:text-zinc-300'
+                            }`}
+                          >
+                            {presetText}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
-                {selectedComp.type === 'potentiometer' && (
-                  <label className="flex items-center gap-2">
+              {/* Component-Specific Live Controls Row */}
+              {selectedComp.type === 'led' && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  <span className="text-zinc-500 dark:text-zinc-400">Lens:</span>
+                  {LED_PRESET_COLORS.map((c) => (
+                    <button
+                      key={c.value}
+                      type="button"
+                      title={c.name}
+                      onClick={() => onUpdateComponentProps(selectedComp.id, { color: c.value })}
+                      className={`w-4 h-4 rounded-full cursor-pointer ${
+                        selectedComp.props.color === c.value
+                          ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#11151D]'
+                          : ''
+                      }`}
+                      style={{ backgroundColor: c.value }}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {selectedComp.type === 'potentiometer' && (
+                <div className="pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  <label className="flex flex-wrap items-center gap-2">
                     <span className="text-zinc-500 dark:text-zinc-400">ADC Dial:</span>
                     <input
                       type="range"
@@ -1376,10 +1665,12 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                       {String(selectedComp.props.value ?? 512)}
                     </span>
                   </label>
-                )}
+                </div>
+              )}
 
-                {selectedComp.type === 'ultrasonic-hcsr04' && (
-                  <label className="flex items-center gap-2">
+              {selectedComp.type === 'ultrasonic-hcsr04' && (
+                <div className="pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  <label className="flex flex-wrap items-center gap-2">
                     <span className="text-zinc-500 dark:text-zinc-400">Distance:</span>
                     <input
                       type="range"
@@ -1395,10 +1686,12 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                       {String(selectedComp.props.distanceCm ?? 48)} cm
                     </span>
                   </label>
-                )}
+                </div>
+              )}
 
-                {selectedComp.type === 'photoresistor' && (
-                  <label className="flex items-center gap-2">
+              {selectedComp.type === 'photoresistor' && (
+                <div className="pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  <label className="flex flex-wrap items-center gap-2">
                     <span className="text-zinc-500 dark:text-zinc-400">Lux:</span>
                     <input
                       type="range"
@@ -1412,10 +1705,12 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                     />
                     <span className="font-mono tabular-nums">{String(selectedComp.props.lux ?? 620)}</span>
                   </label>
-                )}
+                </div>
+              )}
 
-                {selectedComp.type === 'mq2-gas' && (
-                  <label className="flex items-center gap-2">
+              {selectedComp.type === 'mq2-gas' && (
+                <div className="pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  <label className="flex flex-wrap items-center gap-2">
                     <span className="text-zinc-500 dark:text-zinc-400">Gas PPM:</span>
                     <input
                       type="range"
@@ -1429,9 +1724,11 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                     />
                     <span className="font-mono tabular-nums">{String(selectedComp.props.gasPpm ?? 240)}</span>
                   </label>
-                )}
+                </div>
+              )}
 
-                {selectedComp.type === 'pir-sensor' && (
+              {selectedComp.type === 'pir-sensor' && (
+                <div className="pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
                   <button
                     type="button"
                     onClick={() =>
@@ -1445,43 +1742,45 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   >
                     {selectedComp.props.motion ? 'Motion Active' : 'Trigger Motion'}
                   </button>
-                )}
+                </div>
+              )}
 
-                {selectedComp.type === 'dht22' && (
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-1.5">
-                      <span className="text-zinc-500 dark:text-zinc-400">Temp:</span>
-                      <input
-                        type="range"
-                        min={-10}
-                        max={60}
-                        step={0.5}
-                        value={Number(selectedComp.props.temperature ?? 24.5)}
-                        onChange={(e) =>
-                          onUpdateComponentProps(selectedComp.id, { temperature: Number(e.target.value) })
-                        }
-                        className="w-20 accent-amber-500"
-                      />
-                      <span className="font-mono tabular-nums">{String(selectedComp.props.temperature ?? 24.5)}°C</span>
-                    </label>
-                    <label className="flex items-center gap-1.5">
-                      <span className="text-zinc-500 dark:text-zinc-400">Hum:</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={Number(selectedComp.props.humidity ?? 52)}
-                        onChange={(e) =>
-                          onUpdateComponentProps(selectedComp.id, { humidity: Number(e.target.value) })
-                        }
-                        className="w-20 accent-amber-500"
-                      />
-                      <span className="font-mono tabular-nums">{String(selectedComp.props.humidity ?? 52)}%</span>
-                    </label>
-                  </div>
-                )}
+              {selectedComp.type === 'dht22' && (
+                <div className="flex flex-wrap items-center gap-3 pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  <label className="flex items-center gap-1.5">
+                    <span className="text-zinc-500 dark:text-zinc-400">Temp:</span>
+                    <input
+                      type="range"
+                      min={-10}
+                      max={60}
+                      step={0.5}
+                      value={Number(selectedComp.props.temperature ?? 24.5)}
+                      onChange={(e) =>
+                        onUpdateComponentProps(selectedComp.id, { temperature: Number(e.target.value) })
+                      }
+                      className="w-20 accent-amber-500"
+                    />
+                    <span className="font-mono tabular-nums">{String(selectedComp.props.temperature ?? 24.5)}°C</span>
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <span className="text-zinc-500 dark:text-zinc-400">Hum:</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Number(selectedComp.props.humidity ?? 52)}
+                      onChange={(e) =>
+                        onUpdateComponentProps(selectedComp.id, { humidity: Number(e.target.value) })
+                      }
+                      className="w-20 accent-amber-500"
+                    />
+                    <span className="font-mono tabular-nums">{String(selectedComp.props.humidity ?? 52)}%</span>
+                  </label>
+                </div>
+              )}
 
-                {selectedComp.type === 'pushbutton' && (
+              {selectedComp.type === 'pushbutton' && (
+                <div className="pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
                   <button
                     type="button"
                     onPointerDown={() => onUpdateComponentProps(selectedComp.id, { pressed: true })}
@@ -1491,147 +1790,123 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   >
                     Hold to Press
                   </button>
-                )}
+                </div>
+              )}
 
-                {isBreadboardType(selectedComp.type) && (
-                  <div className="flex flex-wrap items-center gap-2.5 pl-2.5 border-l border-zinc-300 dark:border-[#283142]">
-                    {BREADBOARD_GEOMETRIES[selectedComp.type].hasPowerRails && (
-                      <>
+              {isBreadboardType(selectedComp.type) && (
+                <div className="flex flex-wrap items-center gap-2.5 pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                  {BREADBOARD_GEOMETRIES[selectedComp.type].hasPowerRails && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateComponentProps(selectedComp.id, {
+                            railPowerOn: !Boolean(selectedComp.props.railPowerOn),
+                          })
+                        }
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          selectedComp.props.railPowerOn
+                            ? 'bg-emerald-600 text-white hover:bg-emerald-500'
+                            : 'bg-zinc-200 dark:bg-[#1E2533] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-300 dark:hover:bg-[#2A3344]'
+                        }`}
+                      >
+                        {selectedComp.props.railPowerOn ? 'Built-in 5V: ON' : 'Built-in 5V: OFF'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateComponentProps(selectedComp.id, {
+                            bridgeRails: !Boolean(selectedComp.props.bridgeRails ?? true),
+                          })
+                        }
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          Boolean(selectedComp.props.bridgeRails ?? true)
+                            ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40'
+                            : 'bg-zinc-200 dark:bg-[#1E2533] text-zinc-700 dark:text-zinc-300'
+                        }`}
+                      >
+                        {Boolean(selectedComp.props.bridgeRails ?? true)
+                          ? 'Top & Bot Rails Bridged'
+                          : 'Independent Rails'}
+                      </button>
+                    </>
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-zinc-500 dark:text-zinc-400">Finish:</span>
+                    {BREADBOARD_FINISHES.map((fin) => {
+                      const activeFinish =
+                        String(
+                          selectedComp.props.boardFinish ??
+                            (selectedComp.type === 'breadboard-tiny' ? 'teal' : 'ivory')
+                        ) === fin.id;
+                      return (
                         <button
+                          key={fin.id}
                           type="button"
+                          title={fin.name}
                           onClick={() =>
-                            onUpdateComponentProps(selectedComp.id, {
-                              railPowerOn: !Boolean(selectedComp.props.railPowerOn),
-                            })
+                            onUpdateComponentProps(selectedComp.id, { boardFinish: fin.id })
                           }
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            selectedComp.props.railPowerOn
-                              ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                              : 'bg-zinc-200 dark:bg-[#1E2533] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-300 dark:hover:bg-[#2A3344]'
+                          className={`w-4 h-4 rounded-full border border-zinc-400/70 cursor-pointer ${
+                            activeFinish
+                              ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#11151D]'
+                              : ''
                           }`}
-                        >
-                          {selectedComp.props.railPowerOn ? 'Built-in 5V: ON' : 'Built-in 5V: OFF'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateComponentProps(selectedComp.id, {
-                              bridgeRails: !Boolean(selectedComp.props.bridgeRails ?? true),
-                            })
-                          }
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            Boolean(selectedComp.props.bridgeRails ?? true)
-                              ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40'
-                              : 'bg-zinc-200 dark:bg-[#1E2533] text-zinc-700 dark:text-zinc-300'
-                          }`}
-                        >
-                          {Boolean(selectedComp.props.bridgeRails ?? true)
-                            ? 'Top & Bot Rails Bridged'
-                            : 'Independent Rails'}
-                        </button>
-                      </>
-                    )}
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-zinc-500 dark:text-zinc-400">Finish:</span>
-                      {BREADBOARD_FINISHES.map((fin) => {
-                        const activeFinish =
-                          String(
-                            selectedComp.props.boardFinish ??
-                              (selectedComp.type === 'breadboard-tiny' ? 'teal' : 'ivory')
-                          ) === fin.id;
-                        return (
-                          <button
-                            key={fin.id}
-                            type="button"
-                            title={fin.name}
-                            onClick={() =>
-                              onUpdateComponentProps(selectedComp.id, { boardFinish: fin.id })
-                            }
-                            className={`w-4 h-4 rounded-full border border-zinc-400/70 cursor-pointer ${
-                              activeFinish
-                                ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#11151D]'
-                                : ''
-                            }`}
-                            style={{ backgroundColor: fin.swatch }}
-                          />
-                        );
-                      })}
-                    </div>
-                    <span className="hidden xl:inline text-[11px] text-zinc-500 dark:text-zinc-400">
-                      Hover holes to trace copper strips · Drop parts onto holes to plug in
-                    </span>
+                          style={{ backgroundColor: fin.swatch }}
+                        />
+                      );
+                    })}
                   </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onRotateComponent(selectedComp.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-200/80 dark:bg-[#1C2330] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-200 cursor-pointer"
-                >
-                  <RotateCw className="w-3.5 h-3.5" />
-                  Rotate
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDuplicateComponent(selectedComp.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-200/80 dark:bg-[#1C2330] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-200 cursor-pointer"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  Duplicate
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteComponent(selectedComp.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/12 hover:bg-red-500/22 text-red-600 dark:text-red-400 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
-              </div>
+                  <span className="hidden xl:inline text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Hover holes to trace copper strips · Drop parts onto holes to plug in
+                  </span>
+                </div>
+              )}
             </>
           ) : selectedWire ? (
-            <>
-              <div className="flex items-center gap-2.5">
-                <span className="font-semibold text-zinc-900 dark:text-zinc-100">PCB Trace</span>
-                <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                  {selectedWire.fromComponentId}:{selectedWire.fromPinId} → {selectedWire.toComponentId}:{selectedWire.toPinId}
-                </span>
-                <div className="flex items-center gap-1 ml-2">
-                  {WIRE_COLORS.map((wc) => (
-                    <button
-                      key={wc.value}
-                      type="button"
-                      title={wc.name}
-                      onClick={() => onUpdateWireColor(selectedWire.id, wc.value)}
-                      className={`w-4 h-4 rounded-full cursor-pointer ${
-                        selectedWire.color === wc.value
-                          ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#11151D]'
-                          : ''
-                      }`}
-                      style={{ backgroundColor: wc.value }}
-                    />
-                  ))}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-zinc-900 dark:text-zinc-100">PCB Trace</span>
+                  <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {selectedWire.fromComponentId}:{selectedWire.fromPinId} → {selectedWire.toComponentId}:{selectedWire.toPinId}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => onDeleteWire(selectedWire.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/12 hover:bg-red-500/22 text-red-600 dark:text-red-400 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                  Remove Trace
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => onDeleteWire(selectedWire.id)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/12 hover:bg-red-500/22 text-red-600 dark:text-red-400 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Remove Trace
-              </button>
-            </>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-zinc-200/80 dark:border-[#1E2534]">
+                <span className="text-zinc-500 dark:text-zinc-400 mr-1">Trace Color:</span>
+                {WIRE_COLORS.map((wc) => (
+                  <button
+                    key={wc.value}
+                    type="button"
+                    title={wc.name}
+                    onClick={() => onUpdateWireColor(selectedWire.id, wc.value)}
+                    className={`w-4 h-4 rounded-full shrink-0 cursor-pointer ${
+                      selectedWire.color === wc.value
+                        ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#11151D]'
+                        : ''
+                    }`}
+                    style={{ backgroundColor: wc.value }}
+                  />
+                ))}
+              </div>
+            </div>
           ) : null}
         </div>
       ) : (
-        <div className="shrink-0 z-20 px-3 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="shrink-0 z-20 px-3 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
           <span>
             Long-press any component to move while staying wired · Click pins to route orthogonal traces · R rotates
           </span>
-          <span className="font-mono tabular-nums">
+          <span className="font-mono tabular-nums shrink-0">
             {components.length} parts · {wires.length} traces
           </span>
         </div>

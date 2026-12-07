@@ -3,12 +3,15 @@ import { AlertCircle, CheckCircle2, Code2, Cpu, Layers } from 'lucide-react';
 import { CircuitCanvas } from './components/CircuitCanvas';
 import { CodeTab, CodeWorkbench } from './components/CodeWorkbench';
 import { ComponentLibrary } from './components/ComponentLibrary';
+import { FeedbackSupportModal } from './components/FeedbackSupportModal';
+import { FlashBuildModal, FlashBuildTab } from './components/FlashBuildModal';
 import { ProjectsModal, ProjectsModalTab } from './components/ProjectsModal';
 import { SukartronicsWebpage } from './components/SukartronicsWebpage';
 import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { COMPONENT_MAP, WIRE_COLORS } from './data/componentsCatalog';
 import { CIRCUIT_PRESETS } from './data/presets';
 import { CircuitSimulatorEngine } from './engine/cppSimulator';
+import { runBenchErc } from './engine/ercChecker';
 import { compileCppToIntelHex } from './engine/hexCompiler';
 import {
   CompileResult,
@@ -30,8 +33,10 @@ import {
 import {
   createSavedProjectRecord,
   getStoredActiveProjectId,
+  loadAutoSavedWorkspace,
   loadSavedProjects,
   NEW_PROJECT_BASES,
+  persistAutoSavedWorkspace,
   persistSavedProjects,
   setStoredActiveProjectId,
 } from './utils/projectStorage';
@@ -54,12 +59,12 @@ function triggerFileDownload(content: string, filename: string, mimeType: string
 }
 
 function slugifyName(name: string): string {
-  return (
-    (name || 'sukartronics_project')
+  const base =
+    (name || 'project')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_|_$/g, '') || 'sukartronics_project'
-  );
+      .replace(/^_|_$/g, '') || 'project';
+  return base.startsWith('sukartronics') ? base : `sukartronics_${base}`;
 }
 
 const INITIAL_PRESET = CIRCUIT_PRESETS[0];
@@ -69,7 +74,27 @@ export default function App() {
     const saved = loadSavedProjects();
     const lastId = getStoredActiveProjectId();
     const matched = lastId ? saved.find((p) => p.id === lastId) || null : null;
-    return { saved, matched };
+    const autoSaved = loadAutoSavedWorkspace();
+
+    let resolvedConfig: Omit<WorkspaceConfig, 'savedAt' | 'schemaVersion'> = INITIAL_PRESET.config;
+    let recoveredDirty = false;
+
+    if (matched && autoSaved) {
+      const matchedTs = Date.parse(matched.updatedAt || matched.config.savedAt || '') || 0;
+      const autoTs = Date.parse(autoSaved.savedAt || '') || 0;
+      if (autoTs > matchedTs + 1500) {
+        resolvedConfig = autoSaved;
+        recoveredDirty = true;
+      } else {
+        resolvedConfig = matched.config;
+      }
+    } else if (autoSaved) {
+      resolvedConfig = autoSaved;
+    } else if (matched) {
+      resolvedConfig = matched.config;
+    }
+
+    return { saved, matched, resolvedConfig, recoveredDirty };
   }, []);
 
   const [isDark, setIsDark] = useState(true);
@@ -82,23 +107,24 @@ export default function App() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(
     initialHydration.matched?.id ?? null
   );
-  const [isDirty, setIsDirty] = useState(false);
+  const [isDirty, setIsDirty] = useState(initialHydration.recoveredDirty);
   const [projectsModalOpen, setProjectsModalOpen] = useState(false);
   const [projectsModalTab, setProjectsModalTab] = useState<ProjectsModalTab>('projects');
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [flashModalOpen, setFlashModalOpen] = useState(false);
+  const [flashModalTab, setFlashModalTab] = useState<FlashBuildTab>('flash');
+  const [fitViewToken, setFitViewToken] = useState(0);
 
-  // Active workbench circuit & C++ code state
+  // Active workbench circuit & C++ code state (auto-hydrates from active saved project or autosave draft)
+  const initialConfig = initialHydration.resolvedConfig;
   const [projectName, setProjectName] = useState(
-    initialHydration.matched?.name ?? INITIAL_PRESET.config.projectName
+    initialHydration.recoveredDirty
+      ? initialConfig.projectName
+      : (initialHydration.matched?.name ?? initialConfig.projectName)
   );
-  const [components, setComponents] = useState<PlacedComponent[]>(
-    initialHydration.matched?.config.components ?? INITIAL_PRESET.config.components
-  );
-  const [wires, setWires] = useState<WireConnection[]>(
-    initialHydration.matched?.config.wires ?? INITIAL_PRESET.config.wires
-  );
-  const [code, setCode] = useState<string>(
-    initialHydration.matched?.config.code ?? INITIAL_PRESET.config.code
-  );
+  const [components, setComponents] = useState<PlacedComponent[]>(initialConfig.components);
+  const [wires, setWires] = useState<WireConnection[]>(initialConfig.wires);
+  const [code, setCode] = useState<string>(initialConfig.code);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | ComponentCategory>('all');
@@ -126,8 +152,8 @@ export default function App() {
 
   const [history, setHistory] = useState<CircuitHistoryState[]>([
     {
-      components: initialHydration.matched?.config.components ?? INITIAL_PRESET.config.components,
-      wires: initialHydration.matched?.config.wires ?? INITIAL_PRESET.config.wires,
+      components: initialConfig.components,
+      wires: initialConfig.wires,
     },
   ]);
   const [historyIndex, setHistoryIndex] = useState(0);
@@ -202,6 +228,41 @@ export default function App() {
     }),
     [projectName, components, wires, code]
   );
+
+  const latestWorkspaceConfigRef = useRef<WorkspaceConfig>(workspaceConfig);
+  useEffect(() => {
+    latestWorkspaceConfigRef.current = workspaceConfig;
+  }, [workspaceConfig]);
+
+  // Automatic debounced LocalStorage persistence + synchronous beforeunload flush so reloads never wipe work
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      persistAutoSavedWorkspace(workspaceConfig);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [workspaceConfig]);
+
+  useEffect(() => {
+    const flushAutoSave = () => {
+      persistAutoSavedWorkspace({
+        ...latestWorkspaceConfigRef.current,
+        savedAt: new Date().toISOString(),
+      });
+    };
+    window.addEventListener('beforeunload', flushAutoSave);
+    return () => window.removeEventListener('beforeunload', flushAutoSave);
+  }, []);
+
+  // Live Bench-Ready Electrical Rule Check (ERC) report — debounced so 60fps dragging & typing stay lag-free
+  const [ercReport, setErcReport] = useState(() =>
+    runBenchErc(initialConfig.components, initialConfig.wires, initialConfig.code)
+  );
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setErcReport(runBenchErc(components, wires, code));
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [components, wires, code]);
 
   // Persist helper updating React state + browser localStorage together
   const commitProjectsList = useCallback(
@@ -281,6 +342,7 @@ export default function App() {
       setCompiledCodeSnapshot('');
       setHistory([{ components: config.components, wires: config.wires }]);
       setHistoryIndex(0);
+      setFitViewToken((t) => t + 1);
     },
     []
   );
@@ -597,6 +659,7 @@ export default function App() {
         setSelectedWireId(null);
         setIsDirty(true);
         pushHistory(validComps, parsed.wires);
+        setFitViewToken((t) => t + 1);
         showToast('success', `Loaded workspace (${validComps.length} parts, ${parsed.wires.length} traces)`);
         return { ok: true };
       } catch (err) {
@@ -670,6 +733,36 @@ export default function App() {
 
   const hasValidHex = Boolean(compileResult?.success && compiledCodeSnapshot === code);
 
+  const handleOpenFlashBuildModal = useCallback(
+    (tab: FlashBuildTab = 'flash') => {
+      if (!compileResult || compiledCodeSnapshot !== code) {
+        const result = compileCppToIntelHex(code, components, projectName);
+        setCompileResult(result);
+        setCompiledCodeSnapshot(code);
+      }
+      setFlashModalTab(tab);
+      setFlashModalOpen(true);
+    },
+    [compileResult, compiledCodeSnapshot, code, components, projectName]
+  );
+
+  const handleDownloadBomCsv = useCallback(
+    (csvText: string, fileName: string) => {
+      triggerFileDownload(csvText, fileName, 'text/csv;charset=utf-8');
+      showToast('success', `Exported ${fileName}`);
+    },
+    [showToast]
+  );
+
+  const activeProjectSummary = `${projectName} (${components.length} parts, ${wires.length} traces)`;
+
+  const handleOpenPrivacyPolicyFromModal = useCallback(() => {
+    setActiveView('webpage');
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#privacy-policy';
+    }
+  }, []);
+
   if (activeView === 'webpage') {
     return (
       <>
@@ -688,6 +781,14 @@ export default function App() {
           savedProjectsCount={savedProjects.length}
           adBanners={adBanners}
           adsenseConfig={adsenseConfig}
+          onOpenSupportModal={() => setSupportModalOpen(true)}
+        />
+
+        <FeedbackSupportModal
+          open={supportModalOpen}
+          onClose={() => setSupportModalOpen(false)}
+          onOpenPrivacyPolicy={handleOpenPrivacyPolicyFromModal}
+          activeProjectSummary={activeProjectSummary}
         />
 
         {toast && (
@@ -723,14 +824,16 @@ export default function App() {
           setProjectsModalTab(savedProjects.length > 0 ? 'projects' : 'new');
           setProjectsModalOpen(true);
         }}
+        onLoadStarterCircuit={(presetId) => handleLoadTemplate(presetId, false)}
         onSaveProject={handleSaveCurrentProject}
         onSaveJson={handleSaveWorkspaceJson}
         onLoadJsonFile={handleLoadJsonFile}
         onCompile={handleCompileOnly}
-        onExportHex={handleExportHex}
+        onOpenFlashBuildModal={() => handleOpenFlashBuildModal('flash')}
         hasValidHex={hasValidHex}
         isDark={isDark}
         onToggleTheme={() => setIsDark((d) => !d)}
+        onOpenSupportModal={() => setSupportModalOpen(true)}
         onGoHome={() => setActiveView('webpage')}
       />
 
@@ -738,9 +841,9 @@ export default function App() {
       <div className="lg:hidden flex items-center bg-[#FAF9F6] dark:bg-[#10141B] border-b border-zinc-200 dark:border-[#222936] shrink-0">
         {(
           [
-            { id: 'components', label: 'Components & ICs', icon: <Layers className="w-3.5 h-3.5" /> },
-            { id: 'workspace', label: 'Workspace', icon: <Cpu className="w-3.5 h-3.5" /> },
-            { id: 'code', label: 'C++ Code', icon: <Code2 className="w-3.5 h-3.5" /> },
+            { id: 'components', label: 'Parts', icon: <Layers className="w-3.5 h-3.5 shrink-0" /> },
+            { id: 'workspace', label: 'Breadboard', icon: <Cpu className="w-3.5 h-3.5 shrink-0" /> },
+            { id: 'code', label: 'C++ Code', icon: <Code2 className="w-3.5 h-3.5 shrink-0" /> },
           ] as const
         ).map((tab) => {
           const active = mobileSection === tab.id;
@@ -749,14 +852,14 @@ export default function App() {
               key={tab.id}
               type="button"
               onClick={() => setMobileSection(tab.id)}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
+              className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
                 active
                   ? 'border-amber-500 text-amber-600 dark:text-amber-400'
                   : 'border-transparent text-zinc-500 dark:text-zinc-400'
               }`}
             >
               {tab.icon}
-              <span>{tab.label}</span>
+              <span className="truncate">{tab.label}</span>
             </button>
           );
         })}
@@ -768,7 +871,7 @@ export default function App() {
         <div
           className={`${
             mobileSection === 'components' ? 'flex w-full' : 'hidden'
-          } lg:flex lg:w-[300px] xl:w-[322px] shrink-0 h-full min-h-0 flex-col`}
+          } lg:flex lg:w-[258px] xl:w-[288px] 2xl:w-[310px] shrink-0 h-full min-h-0 flex-col`}
         >
           <ComponentLibrary
             searchQuery={searchQuery}
@@ -789,6 +892,8 @@ export default function App() {
             components={components}
             wires={wires}
             snapshot={snapshot}
+            ercReport={ercReport}
+            fitViewToken={fitViewToken}
             selectedComponentId={selectedComponentId}
             selectedWireId={selectedWireId}
             activeWireColor={activeWireColor}
@@ -826,6 +931,7 @@ export default function App() {
               setAudioEnabled(next);
               engineRef.current?.setAudioEnabled(next);
             }}
+            onLoadStarterCircuit={(presetId) => handleLoadTemplate(presetId, false)}
           />
         </div>
 
@@ -833,7 +939,7 @@ export default function App() {
         <div
           className={`${
             mobileSection === 'code' ? 'flex w-full' : 'hidden'
-          } lg:flex lg:w-[400px] xl:w-[464px] shrink-0 h-full min-h-0 flex-col`}
+          } lg:flex lg:w-[344px] xl:w-[404px] 2xl:w-[448px] shrink-0 h-full min-h-0 flex-col`}
         >
           <CodeWorkbench
             code={code}
@@ -846,6 +952,7 @@ export default function App() {
             compileResult={compileResult}
             onCompile={handleCompileOnly}
             onExportHex={handleExportHex}
+            onOpenFlashBuildModal={handleOpenFlashBuildModal}
             onSaveWorkspaceJson={handleSaveWorkspaceJson}
             activeTab={activeCodeTab}
             onTabChange={setActiveCodeTab}
@@ -871,6 +978,28 @@ export default function App() {
         onDeleteProject={handleDeleteSavedProject}
         onExportProjectJson={handleExportSavedProjectJson}
         onLoadTemplate={handleLoadTemplate}
+      />
+
+      {/* Hardware Export Bridge: Intel HEX, AVRDUDE CLI, Web Serial & BOM Modal */}
+      <FlashBuildModal
+        open={flashModalOpen}
+        initialTab={flashModalTab}
+        projectName={projectName}
+        components={components}
+        compileResult={compileResult}
+        hasValidHex={hasValidHex}
+        onClose={() => setFlashModalOpen(false)}
+        onCompile={handleCompileOnly}
+        onDownloadHex={handleExportHex}
+        onDownloadCsv={handleDownloadBomCsv}
+      />
+
+      {/* Feedback, Bug Report & Privacy Summary Modal */}
+      <FeedbackSupportModal
+        open={supportModalOpen}
+        onClose={() => setSupportModalOpen(false)}
+        onOpenPrivacyPolicy={handleOpenPrivacyPolicyFromModal}
+        activeProjectSummary={activeProjectSummary}
       />
 
       {/* Non-Intrusive Feedback Toast */}

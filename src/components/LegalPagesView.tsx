@@ -1,21 +1,25 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Check,
-  Copy,
+  Bug,
+  Cpu,
   ExternalLink,
-  Mail,
+  Lightbulb,
+  MessageSquareHeart,
   ShieldCheck,
 } from 'lucide-react';
+import { GuideInteractiveWidget } from './GuideInteractiveWidgets';
 import { COMPONENTS_CATALOG } from '../data/componentsCatalog';
 import {
   ADSENSE_PUBLISHER_ID,
   ELECTRONICS_GUIDES,
   ElectronicsGuide,
   POLICY_LAST_UPDATED,
-  PUBLISHER_CONTACT_EMAIL,
+  SUPPORT_BUG_URL,
+  SUPPORT_FEATURE_URL,
+  SUPPORT_ISSUES_URL,
 } from '../data/educationalContent';
 
 export type WebpageSubPage =
@@ -32,6 +36,7 @@ interface LegalPagesViewProps {
   onLaunchWorkbench: () => void;
   onLaunchWithTemplate: (presetId: string) => void;
   onLaunchWithComponent: (componentType: string) => void;
+  onOpenSupportModal?: () => void;
 }
 
 export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
@@ -40,51 +45,8 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
   onLaunchWorkbench,
   onLaunchWithTemplate,
   onLaunchWithComponent,
+  onOpenSupportModal,
 }) => {
-  const [copiedEmail, setCopiedEmail] = useState(false);
-  const [senderName, setSenderName] = useState('');
-  const [senderEmail, setSenderEmail] = useState('');
-  const [inquiryTopic, setInquiryTopic] = useState('General Question');
-  const [messageBody, setMessageBody] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [mailtoLaunched, setMailtoLaunched] = useState(false);
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(PUBLISHER_CONTACT_EMAIL);
-      setCopiedEmail(true);
-      window.setTimeout(() => setCopiedEmail(false), 2400);
-    } catch {
-      // Clipboard API may be unavailable in restricted contexts
-    }
-  };
-
-  const handleComposeMailto = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-
-    const trimmedName = senderName.trim();
-    const trimmedEmail = senderEmail.trim();
-    const trimmedMessage = messageBody.trim();
-
-    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
-      setFormError('Please fill in your name, email address, and message before continuing.');
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setFormError('Please enter a valid email address.');
-      return;
-    }
-
-    const subject = `[Sukartronics] ${inquiryTopic} — from ${trimmedName}`;
-    const body = `Name: ${trimmedName}\nReply Email: ${trimmedEmail}\nTopic: ${inquiryTopic}\n\n${trimmedMessage}`;
-    const mailtoUrl = `mailto:${PUBLISHER_CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-    setMailtoLaunched(true);
-    window.location.href = mailtoUrl;
-  };
-
   const renderBackLink = () => (
     <div className="mb-8">
       <button
@@ -122,6 +84,17 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
           <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
             {guide.summary}
           </p>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onLaunchWithTemplate(guide.relatedPresetId)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Cpu className="w-4 h-4 shrink-0" />
+              <span>Open Live Circuit in Workbench</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
         </header>
 
         <div className="mt-8 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-5">
@@ -134,11 +107,12 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
         </div>
 
         <div className="mt-10 space-y-10">
-          {guide.sections.map((section) => (
-            <section key={section.heading} className="space-y-4">
-              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
-                {section.heading}
-              </h2>
+          {guide.sections.map((section, sectionIdx) => (
+            <React.Fragment key={section.heading}>
+              <section className="space-y-4">
+                <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+                  {section.heading}
+                </h2>
 
               {section.paragraphs.map((paragraph, idx) => (
                 <p
@@ -197,7 +171,14 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
                   </table>
                 </div>
               )}
-            </section>
+              </section>
+              {sectionIdx === 0 && (
+                <GuideInteractiveWidget
+                  widgetId={guide.widgetId}
+                  onOpenLiveCircuit={() => onLaunchWithTemplate(guide.relatedPresetId)}
+                />
+              )}
+            </React.Fragment>
           ))}
         </div>
 
@@ -205,41 +186,22 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
         <div className="mt-12 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
-              Practice this concept on a live circuit canvas
+              Ready to wire &amp; test on the live breadboard?
             </h3>
             <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-              Open the Sukartronics workbench to wire components, test values, and inspect pin behavior.
+              Load the pre-wired companion circuit straight into the Sukartronics workbench to tweak values and observe live behavior.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {guide.relatedPresetId ? (
-              <button
-                type="button"
-                onClick={() => onLaunchWithTemplate(guide.relatedPresetId!)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <span>Open Related Template</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </button>
-            ) : guide.relatedComponentType ? (
-              <button
-                type="button"
-                onClick={() => onLaunchWithComponent(guide.relatedComponentType!)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <span>Place Component in Workbench</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onLaunchWorkbench}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <span>Open Workbench</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => onLaunchWithTemplate(guide.relatedPresetId)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Cpu className="w-4 h-4 shrink-0" />
+              <span>Open Live Circuit in Workbench</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
           </div>
         </div>
 
@@ -316,9 +278,9 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
             </li>
             <li>
               <strong className="text-zinc-950 dark:text-zinc-100">
-                Interactive Solderless Breadboards:
+                Interactive Solderless Breadboards &amp; Live ERC:
               </strong>{' '}
-              170-tie, 400-tie, and 830-tie breadboards with automatic 2.54 mm socket snapping and live internal copper strip highlighting.
+              170-tie, 400-tie, and 830-tie breadboards with automatic 2.54 mm socket snapping, live copper strip highlighting, and real-time bench-ready Electrical Rule Checking.
             </li>
             <li>
               <strong className="text-zinc-950 dark:text-zinc-100">
@@ -343,20 +305,22 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
             Every electronics guide published on Sukartronics is written to prioritize practical engineering accuracy, component safety, and clear mathematical derivations. All user circuit projects and sketches are stored locally inside your own web browser so you retain full ownership of your work without creating an account.
           </p>
           <p>
-            Have feedback, a part request, or a technical correction? Visit our{' '}
+            Have feedback, a component request, or a bug report? Open our{' '}
             <button
               type="button"
-              onClick={() => onNavigate({ type: 'contact' })}
+              onClick={() => (onOpenSupportModal ? onOpenSupportModal() : onNavigate({ type: 'contact' }))}
               className="text-amber-700 dark:text-amber-400 underline underline-offset-4 cursor-pointer"
             >
-              Contact page
+              Feedback &amp; Support panel
             </button>{' '}
-            or email us directly at{' '}
+            or submit an issue directly on our{' '}
             <a
-              href={`mailto:${PUBLISHER_CONTACT_EMAIL}`}
+              href={SUPPORT_ISSUES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-amber-700 dark:text-amber-400 underline underline-offset-4"
             >
-              {PUBLISHER_CONTACT_EMAIL}
+              public issue tracker
             </a>
             .
           </p>
@@ -391,14 +355,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
             Sukartronics does not require user registration, accounts, or logins. When you create schematics, write Arduino C++ code, choose light or dark mode, or dismiss our cookie notice, that data is saved strictly on your own device using your browser’s local storage (<code className="font-mono text-xs px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-[#171D28]">localStorage</code>). We do not upload your saved circuits to a remote database.
           </p>
           <p>
-            If you choose to contact us via email at{' '}
-            <a
-              href={`mailto:${PUBLISHER_CONTACT_EMAIL}`}
-              className="text-amber-700 dark:text-amber-400 underline underline-offset-4"
-            >
-              {PUBLISHER_CONTACT_EMAIL}
-            </a>
-            , we use your email address and message solely to respond to your inquiry or support request.
+            If you choose to submit a bug report or component request through our external issue tracker, only the information you voluntarily publish in that ticket is submitted.
           </p>
         </section>
 
@@ -477,7 +434,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
             You can clear or block cookies and local storage at any time through your web browser settings. Clearing local storage will remove locally saved circuit projects unless you export them as JSON files first.
           </p>
           <p>
-            Visitors in the European Economic Area (EEA), the United Kingdom, and California have the right to request access to, correction of, or deletion of personal data we may hold (such as correspondence sent by email), and the right to opt out of personalized advertising as described above.
+            Visitors in the European Economic Area (EEA), the United Kingdom, and California have the right to opt out of personalized advertising as described above and manage all browser storage locally.
           </p>
         </section>
 
@@ -486,23 +443,24 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
             5. Children’s Privacy
           </h2>
           <p>
-            Sukartronics is an educational electronics platform suitable for general audiences. We do not knowingly collect personal contact information from children under 13 years of age. If you believe a child has emailed us personal information, please contact us and we will promptly delete it.
+            Sukartronics is an educational electronics platform suitable for general audiences. We do not knowingly collect personal contact information from children under 13 years of age.
           </p>
         </section>
 
         <section className="space-y-3 text-sm sm:text-base text-zinc-700 dark:text-zinc-300 leading-relaxed">
           <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-zinc-50">
-            6. Changes &amp; Contact Information
+            6. Changes &amp; Support
           </h2>
           <p>
-            We may update this Privacy Policy periodically to reflect regulatory updates or site improvements. Any revisions will be posted on this page with an updated revision date. For privacy questions, contact the Sukartronics publisher at{' '}
-            <a
-              href={`mailto:${PUBLISHER_CONTACT_EMAIL}`}
-              className="text-amber-700 dark:text-amber-400 underline underline-offset-4"
+            We may update this Privacy Policy periodically to reflect regulatory updates or site improvements. Any revisions will be posted on this page with an updated revision date. For privacy or policy questions, visit our{' '}
+            <button
+              type="button"
+              onClick={() => (onOpenSupportModal ? onOpenSupportModal() : onNavigate({ type: 'contact' }))}
+              className="text-amber-700 dark:text-amber-400 underline underline-offset-4 cursor-pointer"
             >
-              {PUBLISHER_CONTACT_EMAIL}
-            </a>
-            .
+              Feedback &amp; Support
+            </button>{' '}
+            page.
           </p>
         </section>
       </article>
@@ -531,7 +489,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
             1. Educational &amp; Simulation-Only Engineering Disclaimer
           </h2>
           <p>
-            Sukartronics is provided strictly as an educational learning aid and prototyping workspace. Simulated voltage levels, logic states, timing intervals, and memory estimates are simplified software models and do not capture every real-world parasitic effect, thermal limit, or component tolerance.
+            Sukartronics is provided strictly as an educational learning aid and prototyping workspace. Simulated voltage levels, logic states, Electrical Rule Check (ERC) estimates, timing intervals, and memory figures are simplified software models and do not capture every real-world parasitic effect, thermal limit, or component tolerance.
           </p>
           <p>
             Before powering any physical electronic circuit or flashing compiled firmware to hardware, you are solely responsible for verifying pinouts, maximum voltage/current ratings, power dissipation, polarity, and safety compliance against the official manufacturer datasheets. Never use Sukartronics simulations to validate mains-voltage, medical, automotive, or life-safety equipment.
@@ -567,17 +525,18 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
 
         <section className="space-y-3 text-sm sm:text-base text-zinc-700 dark:text-zinc-300 leading-relaxed">
           <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-zinc-50">
-            5. Contact
+            5. Support
           </h2>
           <p>
-            Questions regarding these Terms of Service can be directed to{' '}
-            <a
-              href={`mailto:${PUBLISHER_CONTACT_EMAIL}`}
-              className="text-amber-700 dark:text-amber-400 underline underline-offset-4"
+            Questions regarding these Terms of Service can be submitted through our{' '}
+            <button
+              type="button"
+              onClick={() => (onOpenSupportModal ? onOpenSupportModal() : onNavigate({ type: 'contact' }))}
+              className="text-amber-700 dark:text-amber-400 underline underline-offset-4 cursor-pointer"
             >
-              {PUBLISHER_CONTACT_EMAIL}
-            </a>
-            .
+              Feedback &amp; Support
+            </button>{' '}
+            channel.
           </p>
         </section>
       </article>
@@ -590,157 +549,80 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
       {renderBackLink()}
 
       <header className="space-y-3 pb-6 border-b border-zinc-200 dark:border-[#222936]">
-        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Support &amp; Inquiries</p>
+        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Feedback &amp; Support</p>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
-          Contact Sukartronics
+          Sukartronics Feedback &amp; Support
         </h1>
         <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Reach out for bug reports, electronic component requests, classroom feedback, technical guide corrections, or privacy inquiries.
+          Report a simulation bug, request a new microcontroller or IC for the catalog, or suggest improvements to our electronics guides.
         </p>
       </header>
 
-      {/* Direct Email Card */}
-      <div className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-            <Mail className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Official Publisher &amp; Support Email
-            </p>
-            <a
-              href={`mailto:${PUBLISHER_CONTACT_EMAIL}`}
-              className="font-mono text-sm sm:text-base font-semibold text-zinc-950 dark:text-zinc-50 hover:text-amber-600 dark:hover:text-amber-400 transition-colors break-all"
-            >
-              {PUBLISHER_CONTACT_EMAIL}
-            </a>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              We typically respond to technical and policy inquiries within 2–3 business days.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleCopyEmail}
-          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-[#2A3445] text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-[#1A212E] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <a
+          href={SUPPORT_BUG_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 hover:border-amber-500/70 transition-colors flex flex-col justify-between gap-4"
         >
-          {copiedEmail ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-teal-500" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5" />
-              <span>Copy Email</span>
-            </>
-          )}
-        </button>
+          <div className="flex items-center justify-between">
+            <Bug className="w-5 h-5 text-red-500" />
+            <ExternalLink className="w-4 h-4 text-zinc-400 group-hover:text-amber-500 transition-colors" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
+              Submit a Bug Report
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Found an issue with breadboard wiring, ERC warnings, C++ transpilation, or HEX compilation? Open an issue on our tracker.
+            </p>
+          </div>
+        </a>
+
+        <a
+          href={SUPPORT_FEATURE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 hover:border-teal-500/70 transition-colors flex flex-col justify-between gap-4"
+        >
+          <div className="flex items-center justify-between">
+            <Lightbulb className="w-5 h-5 text-teal-500" />
+            <ExternalLink className="w-4 h-4 text-zinc-400 group-hover:text-teal-500 transition-colors" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
+              Request a Component or Feature
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Suggest new DIP ICs, power MOSFETs, sensors, starter templates, or ERC checks for upcoming Sukartronics releases.
+            </p>
+          </div>
+        </a>
       </div>
 
-      {/* Validated Mailto Composer */}
-      <form
-        onSubmit={handleComposeMailto}
-        noValidate
-        className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 space-y-5"
-      >
-        <div className="space-y-1">
-          <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
-            Compose an Email Inquiry
-          </h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Fill in the details below to open a pre-addressed message in your default email client.
-          </p>
+      <div className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <MessageSquareHeart className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-display text-sm font-bold text-zinc-950 dark:text-zinc-50">
+              Quick Support Modal &amp; Privacy Summary
+            </p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Copy your browser environment info for bug reports or review how Sukartronics protects your local circuit projects.
+            </p>
+          </div>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Your Name</span>
-            <input
-              type="text"
-              value={senderName}
-              onChange={(e) => setSenderName(e.target.value)}
-              placeholder="e.g. Arjun Kumar"
-              required
-              className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#0B0E13] border border-zinc-300 dark:border-[#273040] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-amber-500"
-            />
-          </label>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Your Email</span>
-            <input
-              type="email"
-              value={senderEmail}
-              onChange={(e) => setSenderEmail(e.target.value)}
-              placeholder="you@example.com"
-              required
-              className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#0B0E13] border border-zinc-300 dark:border-[#273040] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-amber-500"
-            />
-          </label>
-        </div>
-
-        <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Topic</span>
-          <select
-            value={inquiryTopic}
-            onChange={(e) => setInquiryTopic(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#0B0E13] border border-zinc-300 dark:border-[#273040] text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
-          >
-            <option value="General Question">General Question</option>
-            <option value="Component or IC Request">Component or IC Request</option>
-            <option value="Bug Report or Simulation Issue">Bug Report or Simulation Issue</option>
-            <option value="Technical Guide Feedback">Technical Guide Feedback</option>
-            <option value="Privacy or Policy Inquiry">Privacy or Policy Inquiry</option>
-          </select>
-        </label>
-
-        <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Message</span>
-          <textarea
-            rows={5}
-            value={messageBody}
-            onChange={(e) => setMessageBody(e.target.value)}
-            placeholder="Describe your circuit question, suggested component, or inquiry..."
-            required
-            className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-white dark:bg-[#0B0E13] border border-zinc-300 dark:border-[#273040] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-amber-500 resize-y"
-          />
-        </label>
-
-        {formError && (
-          <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
-            {formError}
-          </p>
-        )}
-
-        {mailtoLaunched && !formError && (
-          <p role="status" className="text-xs font-medium text-teal-700 dark:text-teal-400">
-            Your email app has been opened with a pre-filled message to {PUBLISHER_CONTACT_EMAIL}. If it did not open automatically, copy the email address above and send your message directly.
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Review our{' '}
-            <button
-              type="button"
-              onClick={() => onNavigate({ type: 'privacy' })}
-              className="underline underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-200 cursor-pointer"
-            >
-              Privacy Policy
-            </button>{' '}
-            for how correspondence is handled.
-          </p>
+        {onOpenSupportModal && (
           <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
+            type="button"
+            onClick={onOpenSupportModal}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span>Open in Email Client</span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
+            <span>Open Support Modal</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
-        </div>
-      </form>
+        )}
+      </div>
     </article>
   );
 };

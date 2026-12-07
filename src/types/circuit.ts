@@ -141,6 +141,7 @@ export interface ComponentRuntimeState {
   rgb?: [number, number, number];
   angle?: number;
   frequency?: number;
+  dutyCycle?: number; // percentage 0..100 (e.g. NE555 astable readout)
   motorSpinning?: boolean;
   relayClosed?: boolean;
   displayText?: string;
@@ -159,6 +160,34 @@ export interface SimulationSnapshot {
   elapsedMs: number;
   components: Record<string, ComponentRuntimeState>;
   activeNets: Record<string, number>; // wireId -> 0..1 signal level
+}
+
+export type ErcSeverity = 'critical' | 'warning';
+
+export type ErcRuleId =
+  | 'led-current-limit'
+  | 'gpio-overcurrent'
+  | 'resistor-power-rating'
+  | 'floating-digital-input'
+  | 'missing-decoupling-cap'
+  | 'non-logic-mosfet-gate';
+
+export interface ErcIssue {
+  id: string;
+  ruleId: ErcRuleId;
+  severity: ErcSeverity;
+  title: string;
+  componentId: string;
+  componentLabel: string;
+  metric?: string;
+  explanation: string;
+}
+
+export interface ErcReport {
+  issues: ErcIssue[];
+  criticalCount: number;
+  warningCount: number;
+  byComponentId: Record<string, ErcIssue[]>;
 }
 
 export interface CompileDiagnostic {

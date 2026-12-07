@@ -11,7 +11,133 @@ import {
   isBreadboardType,
 } from '../utils/breadboard';
 
-class NetlistSolver {
+function getResistorOhms(comp: PlacedComponent): number {
+  const def = COMPONENT_MAP[comp.type];
+  const raw = comp.props.ohms ?? def?.defaultProps?.ohms;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return raw;
+  const parsed = Number(raw);
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  return 220;
+}
+
+function getCapacitorFarads(comp: PlacedComponent): number | null {
+  const def = COMPONENT_MAP[comp.type];
+  if (comp.type === 'capacitor-electrolytic') {
+    const uf = Number(comp.props.uf ?? def?.defaultProps?.uf ?? 100);
+    if (Number.isFinite(uf) && uf > 0) return uf * 1e-6;
+  }
+  if (comp.type === 'capacitor-ceramic') {
+    const rawLabel = String(comp.props.valueLabel ?? def?.defaultProps?.valueLabel ?? '104').trim();
+    const numMatch = rawLabel.match(/^(\d+(?:\.\d+)?)\s*(pF|nF|uF|µF|mF)?$/i);
+    if (numMatch) {
+      const val = Number(numMatch[1]);
+      const unit = (numMatch[2] || '').toLowerCase();
+      if (unit === 'pf') return val * 1e-12;
+      if (unit === 'nf') return val * 1e-9;
+      if (unit === 'uf' || unit === 'µf') return val * 1e-6;
+      if (unit === 'mf') return val * 1e-3;
+      // 3-digit EIA ceramic code e.g. 104 -> 10 * 10^4 pF = 100 nF
+      if (/^\d{3}$/.test(rawLabel)) {
+        const sig = Number(rawLabel.slice(0, 2));
+        const mult = Math.pow(10, Number(rawLabel[2]));
+        return sig * mult * 1e-12;
+      }
+    }
+    return 100e-9;
+  }
+  if (comp.type.startsWith('cap-')) {
+    const rawVal = Number(comp.props.capacitance ?? comp.props.uf ?? def?.defaultProps?.capacitance ?? def?.defaultProps?.uf ?? 0.1);
+    const unit = String(comp.props.unit ?? def?.defaultProps?.unit ?? 'µF').toLowerCase();
+    if (Number.isFinite(rawVal) && rawVal > 0) {
+      if (unit === 'pf') return rawVal * 1e-12;
+      if (unit === 'nf') return rawVal * 1e-9;
+      if (unit === 'mf') return rawVal * 1e-3;
+      return rawVal * 1e-6;
+    }
+  }
+  return null;
+}
+
+function isNChannelMosfet(type: string): boolean {
+  if (type === 'mosfet-irf540') return true;
+  if (!type.startsWith('semi-')) return false;
+  const def = COMPONENT_MAP[type];
+  if (!def) return false;
+  const desc = `${def.name} ${def.description}`.toLowerCase();
+  const hasGds = def.pins.some((p) => p.id === 'G') && def.pins.some((p) => p.id === 'D') && def.pins.some((p) => p.id === 'S');
+  return hasGds && (desc.includes('n-ch') || desc.includes('n-mosfet') || desc.includes('nmos')) && !desc.includes('p-ch') && !desc.includes('p-mosfet');
+}
+
+export function computeNe555Timing(
+  ic: PlacedComponent,
+  components: PlacedComponent[],
+  wires: WireConnection[]
+): { frequencyHz: number; dutyCyclePct: number; hasExternalNetwork: boolean } {
+  const net = new NetlistSolver();
+  net.build(components, wires, undefined, true); // strict passive isolation so R1/R2 stay distinct
+
+  const vccNet = net.getNetRoot(ic.id, 'VCC');
+  const disNet = net.getNetRoot(ic.id, 'DIS');
+  const thrNet = net.getNetRoot(ic.id, 'THR');
+  const trigNet = net.getNetRoot(ic.id, 'TRIG');
+  const gndNet = net.getNetRoot(ic.id, 'GND');
+
+  let r1: number | null = null;
+  let r2: number | null = null;
+  let capF: number | null = null;
+
+  for (const c of components) {
+    const def = COMPONENT_MAP[c.type];
+    if (!def || def.pins.length < 2) continue;
+
+    const isRes =
+      c.type === 'resistor' ||
+      c.type.startsWith('res-') ||
+      c.type.startsWith('pwr-res-') ||
+      c.type.startsWith('smd-r');
+
+    if (isRes) {
+      const nA = net.getNetRoot(c.id, def.pins[0].id);
+      const nB = net.getNetRoot(c.id, def.pins[1].id);
+      const ohms = getResistorOhms(c);
+
+      if ((nA === vccNet && nB === disNet) || (nB === vccNet && nA === disNet)) {
+        r1 = ohms;
+      } else if (
+        (nA === disNet && (nB === thrNet || nB === trigNet)) ||
+        (nB === disNet && (nA === thrNet || nA === trigNet))
+      ) {
+        r2 = ohms;
+      }
+    }
+
+    const farads = getCapacitorFarads(c);
+    if (farads !== null) {
+      const nA = net.getNetRoot(c.id, def.pins[0].id);
+      const nB = net.getNetRoot(c.id, def.pins[1].id);
+      const touchesTiming = nA === thrNet || nA === trigNet || nB === thrNet || nB === trigNet;
+      const touchesGnd = nA === gndNet || nB === gndNet;
+      if (touchesTiming && touchesGnd) {
+        capF = farads;
+      }
+    }
+  }
+
+  if (r1 && r2 && capF) {
+    const denom = (r1 + 2 * r2) * capF;
+    const freq = denom > 0 ? 1.44 / denom : 1;
+    const duty = ((r1 + r2) / (r1 + 2 * r2)) * 100;
+    return {
+      frequencyHz: Math.max(0.05, Number(freq.toFixed(2))),
+      dutyCyclePct: Number(duty.toFixed(1)),
+      hasExternalNetwork: true,
+    };
+  }
+
+  return { frequencyHz: 1.0, dutyCyclePct: 55.0, hasExternalNetwork: false };
+}
+
+export class NetlistSolver {
   private parent = new Map<string, string>();
 
   private key(compId: string, pinId: string) {
@@ -42,7 +168,12 @@ class NetlistSolver {
     if (ra !== rb) this.parent.set(ra, rb);
   }
 
-  build(components: PlacedComponent[], wires: WireConnection[], closedRelays?: Set<string>) {
+  build(
+    components: PlacedComponent[],
+    wires: WireConnection[],
+    closedRelays?: Set<string>,
+    isolateResistors = false
+  ) {
     this.parent.clear();
 
     for (const w of wires) {
@@ -60,14 +191,21 @@ class NetlistSolver {
       const def = COMPONENT_MAP[c.type];
       if (!def) continue;
 
-      if (
+      const isRes =
         c.type === 'resistor' ||
+        c.type.startsWith('res-') ||
+        c.type.startsWith('pwr-res-') ||
+        c.type.startsWith('smd-r');
+
+      if (isRes) {
+        // Series current-limiting resistors (<4.7kΩ) bridge signal nets; high-ohm pull-up/pull-down & RC resistors stay isolated
+        if (!isolateResistors && getResistorOhms(c) < 4700 && def.pins.length >= 2) {
+          this.union(this.key(c.id, def.pins[0].id), this.key(c.id, def.pins[1].id));
+        }
+      } else if (
         c.type === 'inductor' ||
         c.type === 'diode-1n4007' ||
         c.type === 'diode-zener' ||
-        c.type.startsWith('res-') ||
-        c.type.startsWith('pwr-res-') ||
-        c.type.startsWith('smd-r') ||
         c.type.startsWith('ind-') ||
         c.type.startsWith('dio-') ||
         c.type.startsWith('fuse-')
@@ -202,6 +340,13 @@ function transpileArduinoCppToJs(cppCode: string): string {
   return code;
 }
 
+interface ShiftReg595State {
+  shiftReg: number;
+  latchReg: number;
+  prevShcp: boolean;
+  prevStcp: boolean;
+}
+
 export class CircuitSimulatorEngine {
   private components: PlacedComponent[] = [];
   private wires: WireConnection[] = [];
@@ -217,6 +362,7 @@ export class CircuitSimulatorEngine {
   private pinModes = new Map<string, string>();
   private pinOutputs = new Map<string, number>();
   private pinToneFreq = new Map<string, number>();
+  private shiftRegStates = new Map<string, ShiftReg595State>();
   private lcdLine0 = '                ';
   private lcdLine1 = '                ';
   private lcdCol = 0;
@@ -325,6 +471,7 @@ export class CircuitSimulatorEngine {
     this.pinModes.clear();
     this.pinOutputs.clear();
     this.pinToneFreq.clear();
+    this.shiftRegStates.clear();
     this.lcdLine0 = '                ';
     this.lcdLine1 = '                ';
     this.lcdCol = 0;
@@ -368,6 +515,7 @@ export class CircuitSimulatorEngine {
     this.pinModes.clear();
     this.pinOutputs.clear();
     this.pinToneFreq.clear();
+    this.shiftRegStates.clear();
     this.onSnapshot({
       running: false,
       paused: false,
@@ -528,7 +676,7 @@ export class CircuitSimulatorEngine {
       }
     }
 
-    // 2. Evaluate Active Hardware ICs (NE555 Timer, 74HCxx Logic Gates, Regulators) in 2 propagation passes
+    // 2. Evaluate Active Hardware ICs (NE555 Timer, 74HC595, 74HCxx Logic Gates, MOSFETs, Regulators) in 2 passes
     for (let pass = 0; pass < 2; pass++) {
       for (const c of this.components) {
         if (c.type === 'lm7805' || c.type === 'ams1117-33') {
@@ -544,14 +692,68 @@ export class CircuitSimulatorEngine {
           const vcc = (netVoltage.get(solver.getNetRoot(c.id, 'VCC')) ?? 0) > 0.5;
           const gnd = gndNets.has(solver.getNetRoot(c.id, 'GND'));
           if (vcc && gnd) {
-            compStates[c.id] = { powerOn: true };
-            // Astable ~1Hz square wave pulse (550ms HIGH, 450ms LOW)
-            const high = (elapsed % 1000) < 550;
+            const timing = computeNe555Timing(c, this.components, this.wires);
+            const visualFreq = Math.min(12, Math.max(0.15, timing.frequencyHz));
+            const periodMs = 1000 / visualFreq;
+            const highMs = periodMs * (timing.dutyCyclePct / 100);
+            const high = (elapsed % periodMs) < highMs;
+            compStates[c.id] = {
+              powerOn: true,
+              frequency: timing.frequencyHz,
+              dutyCycle: timing.dutyCyclePct,
+            };
             const outNet = solver.getNetRoot(c.id, 'OUT');
             if (high) {
               netVoltage.set(outNet, 1);
               netRawVal.set(outNet, 255);
             }
+          }
+        } else if (c.type === 'ic-74hc595') {
+          const vcc = (netVoltage.get(solver.getNetRoot(c.id, 'VCC')) ?? 0) > 0.5;
+          const gnd = gndNets.has(solver.getNetRoot(c.id, 'GND'));
+          if (vcc && gnd) {
+            compStates[c.id] = { powerOn: true };
+            let st = this.shiftRegStates.get(c.id);
+            if (!st) {
+              st = { shiftReg: 0, latchReg: 0, prevShcp: false, prevStcp: false };
+              this.shiftRegStates.set(c.id, st);
+            }
+            if (pass === 0) {
+              const ds = (netVoltage.get(solver.getNetRoot(c.id, 'DS')) ?? 0) > 0.5;
+              const shcp = (netVoltage.get(solver.getNetRoot(c.id, 'SHCP')) ?? 0) > 0.5;
+              const stcp = (netVoltage.get(solver.getNetRoot(c.id, 'STCP')) ?? 0) > 0.5;
+              const mrGrounded = gndNets.has(solver.getNetRoot(c.id, 'MR'));
+
+              if (mrGrounded) {
+                st.shiftReg = 0;
+              } else if (shcp && !st.prevShcp) {
+                st.shiftReg = ((st.shiftReg << 1) | (ds ? 1 : 0)) & 0xff;
+              }
+              if (stcp && !st.prevStcp) {
+                st.latchReg = st.shiftReg;
+              }
+              st.prevShcp = shcp;
+              st.prevStcp = stcp;
+            }
+            const oeHigh = (netVoltage.get(solver.getNetRoot(c.id, 'OE')) ?? 0) > 0.5;
+            if (!oeHigh) {
+              for (let bit = 0; bit < 8; bit++) {
+                if ((st.latchReg >> bit) & 1) {
+                  const qNet = solver.getNetRoot(c.id, `Q${bit}`);
+                  netVoltage.set(qNet, 1);
+                  netRawVal.set(qNet, 255);
+                }
+              }
+            }
+          }
+        } else if (isNChannelMosfet(c.type)) {
+          const gateV = netVoltage.get(solver.getNetRoot(c.id, 'G')) ?? 0;
+          const sourceGrounded = gndNets.has(solver.getNetRoot(c.id, 'S'));
+          const conducting = sourceGrounded && gateV > 0.45;
+          compStates[c.id] = { powerOn: conducting };
+          if (conducting) {
+            // Low-side N-MOSFET pulls Drain to GND when Gate is driven HIGH
+            gndNets.add(solver.getNetRoot(c.id, 'D'));
           }
         } else if (
           c.type === 'ic-74hc00' ||
@@ -764,6 +966,8 @@ export class CircuitSimulatorEngine {
       INPUT: 'INPUT',
       OUTPUT: 'OUTPUT',
       INPUT_PULLUP: 'INPUT_PULLUP',
+      MSBFIRST: 1,
+      LSBFIRST: 0,
       LED_BUILTIN: 13,
       A0: 'A0',
       A1: 'A1',
@@ -788,6 +992,26 @@ export class CircuitSimulatorEngine {
         const key = this.normalizePin(pin);
         this.pinOutputs.set(key, Math.max(0, Math.min(255, Number(val) || 0)));
         this.emitSnapshot();
+      },
+      shiftOut: (
+        dataPin: number | string,
+        clockPin: number | string,
+        bitOrder: number,
+        val: number
+      ) => {
+        const dKey = this.normalizePin(dataPin);
+        const cKey = this.normalizePin(clockPin);
+        const byteVal = Number(val) & 0xff;
+        for (let i = 0; i < 8; i++) {
+          const bit = bitOrder === 0 ? (byteVal >> i) & 1 : (byteVal >> (7 - i)) & 1;
+          this.pinOutputs.set(dKey, bit ? 255 : 0);
+          this.pinOutputs.set(cKey, 0);
+          this.emitSnapshot();
+          this.pinOutputs.set(cKey, 255);
+          this.emitSnapshot();
+          this.pinOutputs.set(cKey, 0);
+          this.emitSnapshot();
+        }
       },
       digitalRead: (pin: number | string) => this.readDigitalFromCircuit(this.normalizePin(pin)),
       analogRead: (pin: number | string) => this.readAnalogFromCircuit(this.normalizePin(pin)),
