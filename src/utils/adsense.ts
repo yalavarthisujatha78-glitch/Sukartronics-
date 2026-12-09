@@ -40,6 +40,8 @@ export function parseAdSenseSnippet(snippet: string): { clientId?: string; slotI
   };
 }
 
+const DEFAULT_ADSENSE_CLIENT_ID = 'ca-pub-7100076879745204';
+
 export function getEnvAdSenseDefaults(): {
   clientId: string;
   slot1: string;
@@ -47,9 +49,9 @@ export function getEnvAdSenseDefaults(): {
   slot3: string;
 } {
   const env = import.meta.env as Record<string, string | undefined>;
-  const clientId = normalizeAdSenseClientId(env.VITE_ADSENSE_CLIENT_ID || '');
+  const clientId = normalizeAdSenseClientId(env.VITE_ADSENSE_CLIENT_ID || DEFAULT_ADSENSE_CLIENT_ID);
   return {
-    clientId: isValidAdSenseClientId(clientId) ? clientId : '',
+    clientId: isValidAdSenseClientId(clientId) ? clientId : DEFAULT_ADSENSE_CLIENT_ID,
     slot1: isValidAdSenseSlotId(env.VITE_ADSENSE_SLOT_1 || '') ? (env.VITE_ADSENSE_SLOT_1 || '').trim() : '',
     slot2: isValidAdSenseSlotId(env.VITE_ADSENSE_SLOT_2 || '') ? (env.VITE_ADSENSE_SLOT_2 || '').trim() : '',
     slot3: isValidAdSenseSlotId(env.VITE_ADSENSE_SLOT_3 || '') ? (env.VITE_ADSENSE_SLOT_3 || '').trim() : '',

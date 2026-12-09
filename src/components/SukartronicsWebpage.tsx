@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -67,8 +67,10 @@ const QUICK_FORMULAS = [
   },
 ];
 
-function parseHashToSubPage(hash: string): WebpageSubPage {
-  const cleaned = (hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+function parseRouteToSubPage(hash: string, pathname = ''): WebpageSubPage {
+  const fromHash = (hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+  const fromPath = (pathname || '').replace(/^\/+|\/+$/g, '').trim().toLowerCase();
+  const cleaned = fromHash || fromPath;
   if (cleaned === 'about') return { type: 'about' };
   if (cleaned === 'privacy' || cleaned === 'privacy-policy') return { type: 'privacy' };
   if (cleaned === 'terms' || cleaned === 'terms-of-service' || cleaned === 'disclaimer') {
@@ -112,9 +114,10 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   adsenseConfig,
   onOpenSupportModal,
 }) => {
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [subPage, setSubPage] = useState<WebpageSubPage>(() =>
-    parseHashToSubPage(typeof window !== 'undefined' ? window.location.hash : '')
+    typeof window !== 'undefined'
+      ? parseRouteToSubPage(window.location.hash, window.location.pathname)
+      : { type: 'home' }
   );
   const [activeCatalogTab, setActiveCatalogTab] = useState<'all' | ComponentCategory>('all');
   const [heroImgError, setHeroImgError] = useState(false);
@@ -132,25 +135,33 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   });
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const next = parseHashToSubPage(window.location.hash);
+    const handleLocationChange = () => {
+      const next = parseRouteToSubPage(window.location.hash, window.location.pathname);
       setSubPage(next);
-      if (next.type !== 'home' && scrollContainerRef.current) {
-        scrollContainerRef.current.scrollTo({ top: 0, behavior: 'auto' });
+      if (next.type !== 'home') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('popstate', handleLocationChange);
+    return () => {
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('popstate', handleLocationChange);
+    };
   }, []);
 
   const navigateToSubPage = useCallback((nextPage: WebpageSubPage, sectionAnchor?: string) => {
     setSubPage(nextPage);
     if (typeof window !== 'undefined') {
       const targetHash = sectionAnchor ? `#${sectionAnchor}` : subPageToHash(nextPage);
-      if (targetHash) {
-        window.history.pushState(null, '', targetHash);
-      } else {
-        window.history.pushState(null, '', window.location.pathname + window.location.search);
+      try {
+        if (targetHash) {
+          window.history.pushState(null, '', `/${targetHash}`);
+        } else {
+          window.history.pushState(null, '', '/');
+        }
+      } catch {
+        // Ignore history restrictions in sandboxed environments
       }
     }
 
@@ -161,8 +172,8 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 30);
-    } else if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
 
@@ -208,10 +219,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   const banner3 = adBanners[2];
 
   return (
-    <div
-      ref={scrollContainerRef}
-      className="fixed inset-0 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth"
-    >
+    <div className="min-h-dvh w-full overflow-x-clip bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth">
       {/* Strict 3-Zone Top Bar Contract (Single line, slides sideways if ultra-narrow) */}
       <header className="sticky top-0 z-30 bg-[#FAF9F6]/95 dark:bg-[#0E1218]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex flex-nowrap items-center justify-between gap-3 sm:gap-6 h-scroll-bar">

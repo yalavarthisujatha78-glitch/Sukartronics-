@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Sukartronics — Circuit Simulator, Breadboard &amp; Microcontroller Workbench</title>
     <meta name="application-name" content="Sukartronics" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     <meta
       name="description"
       content="Design and simulate circuits in your browser with 1,100+ electronic components, interactive solderless breadboards, Arduino C++ compilation, and hardware guides."
@@ -44,8 +44,7 @@
         },
         "publisher": {
           "@type": "Organization",
-          "name": "Sukartronics",
-          "url": "https://github.com/sukartronics/sukartronics-workbench/issues"
+          "name": "Sukartronics"
         }
       }
     </script>
@@ -57,26 +56,57 @@
     />
   </head>
   <body class="bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 antialiased selection:bg-amber-500/30">
-    <div id="root"></div>
-    <noscript>
-      <main style="max-width: 800px; margin: 2rem auto; padding: 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6;">
-        <h1>Sukartronics — Online Circuit Simulator, Solderless Breadboard &amp; Microcontroller Workbench</h1>
-        <p>
-          Sukartronics is a free, login-free browser circuit simulator and electronics education workbench featuring over 1,100 electronic components and integrated circuits, interactive 170/400/830-tie solderless breadboards, live Electrical Rule Check (ERC), Arduino C++ execution, Intel HEX firmware export, and practical electronics design guides.
-        </p>
-        <h2>Electronics Engineering Guides</h2>
-        <ul>
-          <li>Complete Guide to Solderless Breadboards, Power Rails, and LED Resistors (Ohm's Law sizing)</li>
-          <li>NE555 Timer IC Explained: Astable Oscillators, Duty Cycle, and Monostable Delays</li>
-          <li>Arduino Uno &amp; ATmega328P Architecture: Digital I/O, PWM Timers, and 10-Bit ADC</li>
-          <li>Expanding Microcontroller Pins with the 74HC595 8-Bit Shift Register</li>
-          <li>Essential Circuit Reliability: 100 nF Decoupling, Pull-Ups, and Logic-Level MOSFETs</li>
-          <li>Understanding Intel HEX Files and Flashing AVR Microcontrollers with AVRDUDE</li>
-        </ul>
-        <p>
-          Enable JavaScript in your browser to launch the interactive Sukartronics Circuit Workbench, save projects locally, and open the Feedback &amp; Support panel.
-        </p>
+    <div id="root">
+      <!-- Pre-rendered semantic HTML shell replaced seamlessly once the interactive workbench mounts -->
+      <main style="max-width: 960px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
+        <header style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1.5rem; border-bottom: 1px solid rgba(161, 161, 170, 0.25);">
+          <strong style="font-size: 1.25rem; letter-spacing: -0.02em;">Sukartronics</strong>
+          <nav aria-label="Primary navigation" style="display: flex; gap: 1.25rem; font-size: 0.9rem;">
+            <a href="#guides" style="color: inherit; text-decoration: none;">Guides</a>
+            <a href="#catalog" style="color: inherit; text-decoration: none;">Catalog</a>
+            <a href="#templates" style="color: inherit; text-decoration: none;">Starter Circuits</a>
+            <a href="#about" style="color: inherit; text-decoration: none;">About</a>
+            <a href="#privacy-policy" style="color: inherit; text-decoration: none;">Privacy</a>
+          </nav>
+        </header>
+
+        <section style="padding: 2.25rem 0;">
+          <h1 style="font-size: 2rem; line-height: 1.15; margin-bottom: 1rem;">
+            Sukartronics — Online Circuit Simulator, Solderless Breadboard &amp; Microcontroller Workbench
+          </h1>
+          <p style="max-width: 68ch; opacity: 0.88;">
+            Sukartronics is a free, login-free browser circuit simulator and electronics engineering learning platform. Wire interactive 170-, 400-, and 830-tie solderless breadboards, inspect over 1,100 real electronic components and ICs, run live Electrical Rule Checks (ERC), simulate Arduino C++ sketches, and export Intel HEX firmware and Bills of Materials (BOM).
+          </p>
+        </section>
+
+        <section id="guides" style="padding: 1.5rem 0; border-top: 1px solid rgba(161, 161, 170, 0.2);">
+          <h2 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Interactive Electronics Engineering Guides</h2>
+          <ul style="padding-left: 1.25rem; display: grid; gap: 0.5rem;">
+            <li><strong>Breadboards &amp; LED Current Limiting:</strong> Master solderless power rails, terminal strips, Ohm&apos;s Law series resistor sizing (R = (Vs - Vf) / If), and 1/4 W power dissipation safety.</li>
+            <li><strong>NE555 Timer IC Circuits:</strong> Design astable oscillators and monostable pulse generators with exact R1, R2, and C frequency and duty-cycle calculations.</li>
+            <li><strong>Arduino Uno &amp; ATmega328P Architecture:</strong> Understand digital I/O pin current limits, PWM timer outputs, and 10-bit ADC voltage conversion.</li>
+            <li><strong>74HC595 8-Bit Shift Register Expansion:</strong> Drive eight outputs using just three microcontroller pins (DATA, CLOCK, LATCH) with live bit-shifting walkthroughs.</li>
+            <li><strong>Circuit Reliability, Decoupling &amp; MOSFET Switching:</strong> Prevent erratic resets with 100 nF decoupling capacitors, pull-down resistors, and logic-level MOSFET selection (IRLZ44N vs. IRF540N).</li>
+            <li><strong>Intel HEX Firmware &amp; AVRDUDE Flashing:</strong> Bridge simulation to physical hardware with Intel HEX downloads, AVRDUDE command generation, fuse-bit safety notes, and Web Serial flashing.</li>
+          </ul>
+        </section>
+
+        <section id="templates" style="padding: 1.5rem 0; border-top: 1px solid rgba(161, 161, 170, 0.2);">
+          <h2 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Ready-to-Run Starter Circuits</h2>
+          <p style="max-width: 68ch; opacity: 0.88;">
+            Explore pre-wired Ohm&apos;s Law LED demos, NE555 astable LED blinkers, Arduino Uno + 74HC595 LED chasers, and logic-level MOSFET low-side switches with automatic local project persistence and portable JSON backup files.
+          </p>
+        </section>
+
+        <footer style="padding-top: 1.5rem; border-top: 1px solid rgba(161, 161, 170, 0.2); font-size: 0.85rem; opacity: 0.8;">
+          <p>Sukartronics runs locally in your browser with no account required. Review our <a href="#about" style="color: inherit;">About</a>, <a href="#privacy-policy" style="color: inherit;">Privacy Policy</a>, and <a href="#terms" style="color: inherit;">Terms of Service</a> pages.</p>
+        </footer>
       </main>
+    </div>
+    <noscript>
+      <div style="max-width: 960px; margin: 0 auto 2rem; padding: 1rem 1.5rem; font-family: system-ui, sans-serif; font-size: 0.9rem;">
+        Enable JavaScript in your browser to launch the interactive Sukartronics drag-and-drop breadboard simulator, live Arduino C++ runner, and Intel HEX builder.
+      </div>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
