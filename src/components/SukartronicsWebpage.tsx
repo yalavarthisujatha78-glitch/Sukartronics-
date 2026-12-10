@@ -86,20 +86,43 @@ function parseRouteToSubPage(hash: string, pathname = ''): WebpageSubPage {
   return { type: 'home' };
 }
 
-function subPageToHash(page: WebpageSubPage): string {
+const CANONICAL_ORIGIN = 'https://sukartronics.ai.studio';
+
+function subPageToPath(page: WebpageSubPage): string {
   switch (page.type) {
     case 'about':
-      return '#about';
+      return '/about';
     case 'privacy':
-      return '#privacy-policy';
+      return '/privacy-policy';
     case 'terms':
-      return '#terms';
+      return '/terms';
     case 'contact':
-      return '#contact';
+      return '/contact';
     case 'guide':
-      return `#guide/${page.slug}`;
+      return `/guide/${page.slug}`;
     default:
-      return '';
+      return '/';
+  }
+}
+
+function getSubPageTitle(page: WebpageSubPage): string {
+  switch (page.type) {
+    case 'about':
+      return 'About Sukartronics — Browser Circuit Simulator & Electronics Workbench';
+    case 'privacy':
+      return 'Privacy Policy — Sukartronics';
+    case 'terms':
+      return 'Terms of Service & Engineering Disclaimer — Sukartronics';
+    case 'contact':
+      return 'Contact & Support — Sukartronics';
+    case 'guide': {
+      const guide = ELECTRONICS_GUIDES.find((g) => g.slug === page.slug);
+      return guide
+        ? `${guide.title} — Sukartronics`
+        : 'Electronics Engineering Guide — Sukartronics';
+    }
+    default:
+      return 'Sukartronics — Circuit Simulator, Breadboard & Microcontroller Workbench';
   }
 }
 
@@ -150,16 +173,40 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    try {
+      const canonicalUrl = `${CANONICAL_ORIGIN}${subPageToPath(subPage)}`;
+      document.title = getSubPageTitle(subPage);
+
+      let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.rel = 'canonical';
+        document.head.appendChild(canonical);
+      }
+      canonical.href = canonicalUrl;
+
+      let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+      if (!ogUrl) {
+        ogUrl = document.createElement('meta');
+        ogUrl.setAttribute('property', 'og:url');
+        document.head.appendChild(ogUrl);
+      }
+      ogUrl.content = canonicalUrl;
+    } catch {
+      // Ignore restricted DOM environments
+    }
+  }, [subPage]);
+
   const navigateToSubPage = useCallback((nextPage: WebpageSubPage, sectionAnchor?: string) => {
     setSubPage(nextPage);
     if (typeof window !== 'undefined') {
-      const targetHash = sectionAnchor ? `#${sectionAnchor}` : subPageToHash(nextPage);
+      const targetUrl =
+        nextPage.type === 'home' && sectionAnchor
+          ? `/#${sectionAnchor}`
+          : subPageToPath(nextPage);
       try {
-        if (targetHash) {
-          window.history.pushState(null, '', `/${targetHash}`);
-        } else {
-          window.history.pushState(null, '', '/');
-        }
+        window.history.pushState(null, '', targetUrl);
       } catch {
         // Ignore history restrictions in sandboxed environments
       }
@@ -299,7 +346,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
               Templates
             </a>
             <a
-              href="#about"
+              href="/about"
               onClick={(e) => {
                 e.preventDefault();
                 navigateToSubPage({ type: 'about' });
@@ -601,7 +648,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                       </div>
                       <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50 leading-snug">
                         <a
-                          href={`#guide/${guide.slug}`}
+                          href={`/guide/${guide.slug}`}
                           onClick={(e) => {
                             e.preventDefault();
                             navigateToSubPage({ type: 'guide', slug: guide.slug });
@@ -963,7 +1010,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
               <ul className="space-y-2 text-zinc-600 dark:text-zinc-400">
                 <li>
                   <a
-                    href="#about"
+                    href="/about"
                     onClick={(e) => {
                       e.preventDefault();
                       navigateToSubPage({ type: 'about' });
@@ -975,7 +1022,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 </li>
                 <li>
                   <a
-                    href="#privacy-policy"
+                    href="/privacy-policy"
                     onClick={(e) => {
                       e.preventDefault();
                       navigateToSubPage({ type: 'privacy' });
@@ -987,7 +1034,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 </li>
                 <li>
                   <a
-                    href="#terms"
+                    href="/terms"
                     onClick={(e) => {
                       e.preventDefault();
                       navigateToSubPage({ type: 'terms' });
@@ -999,7 +1046,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 </li>
                 <li>
                   <a
-                    href="#contact"
+                    href="/contact"
                     onClick={(e) => {
                       e.preventDefault();
                       navigateToSubPage({ type: 'contact' });
@@ -1039,7 +1086,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <p className="leading-snug">
               Sukartronics stores your circuits locally in your browser and uses Google AdSense cookies to serve ads.{' '}
               <a
-                href="#privacy-policy"
+                href="/privacy-policy"
                 onClick={(e) => {
                   e.preventDefault();
                   navigateToSubPage({ type: 'privacy' });

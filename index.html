@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Sukartronics — Circuit Simulator, Breadboard &amp; Microcontroller Workbench</title>
+    <link rel="canonical" href="https://sukartronics.ai.studio/" />
     <meta name="application-name" content="Sukartronics" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     <meta
@@ -11,6 +12,7 @@
       content="Design and simulate circuits in your browser with 1,100+ electronic components, interactive solderless breadboards, Arduino C++ compilation, and hardware guides."
     />
     <meta property="og:site_name" content="Sukartronics" />
+    <meta property="og:url" content="https://sukartronics.ai.studio/" />
     <meta property="og:title" content="Sukartronics — Circuit Simulator, Breadboard &amp; Microcontroller Workbench" />
     <meta
       property="og:description"
@@ -23,6 +25,7 @@
       name="twitter:description"
       content="Design and simulate circuits in your browser with 1,100+ electronic components, interactive solderless breadboards, Arduino C++ compilation, and hardware guides."
     />
+    <meta name="google-site-verification" content="o09FmHVZmCRlYTMujnKebui392E3_ELVAEQNPY2KzvM" />
     <meta name="google-adsense-account" content="ca-pub-7100076879745204" />
     <script
       async
@@ -34,6 +37,7 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "Sukartronics",
+        "url": "https://sukartronics.ai.studio/",
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "All",
         "description": "Browser-native microcontroller C++ circuit simulator, 1,100+ component library, interactive solderless breadboards, Intel HEX compiler, and original electronics engineering guides.",
@@ -44,7 +48,8 @@
         },
         "publisher": {
           "@type": "Organization",
-          "name": "Sukartronics"
+          "name": "Sukartronics",
+          "url": "https://sukartronics.ai.studio/"
         }
       }
     </script>
@@ -60,13 +65,13 @@
       <!-- Pre-rendered semantic HTML shell replaced seamlessly once the interactive workbench mounts -->
       <main style="max-width: 960px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
         <header style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1.5rem; border-bottom: 1px solid rgba(161, 161, 170, 0.25);">
-          <strong style="font-size: 1.25rem; letter-spacing: -0.02em;">Sukartronics</strong>
+          <a href="/" style="font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; color: inherit; text-decoration: none;">Sukartronics</a>
           <nav aria-label="Primary navigation" style="display: flex; gap: 1.25rem; font-size: 0.9rem;">
             <a href="#guides" style="color: inherit; text-decoration: none;">Guides</a>
             <a href="#catalog" style="color: inherit; text-decoration: none;">Catalog</a>
             <a href="#templates" style="color: inherit; text-decoration: none;">Starter Circuits</a>
-            <a href="#about" style="color: inherit; text-decoration: none;">About</a>
-            <a href="#privacy-policy" style="color: inherit; text-decoration: none;">Privacy</a>
+            <a href="/about" style="color: inherit; text-decoration: none;">About</a>
+            <a href="/privacy-policy" style="color: inherit; text-decoration: none;">Privacy</a>
           </nav>
         </header>
 
@@ -82,12 +87,12 @@
         <section id="guides" style="padding: 1.5rem 0; border-top: 1px solid rgba(161, 161, 170, 0.2);">
           <h2 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Interactive Electronics Engineering Guides</h2>
           <ul style="padding-left: 1.25rem; display: grid; gap: 0.5rem;">
-            <li><strong>Breadboards &amp; LED Current Limiting:</strong> Master solderless power rails, terminal strips, Ohm&apos;s Law series resistor sizing (R = (Vs - Vf) / If), and 1/4 W power dissipation safety.</li>
-            <li><strong>NE555 Timer IC Circuits:</strong> Design astable oscillators and monostable pulse generators with exact R1, R2, and C frequency and duty-cycle calculations.</li>
-            <li><strong>Arduino Uno &amp; ATmega328P Architecture:</strong> Understand digital I/O pin current limits, PWM timer outputs, and 10-bit ADC voltage conversion.</li>
-            <li><strong>74HC595 8-Bit Shift Register Expansion:</strong> Drive eight outputs using just three microcontroller pins (DATA, CLOCK, LATCH) with live bit-shifting walkthroughs.</li>
-            <li><strong>Circuit Reliability, Decoupling &amp; MOSFET Switching:</strong> Prevent erratic resets with 100 nF decoupling capacitors, pull-down resistors, and logic-level MOSFET selection (IRLZ44N vs. IRF540N).</li>
-            <li><strong>Intel HEX Firmware &amp; AVRDUDE Flashing:</strong> Bridge simulation to physical hardware with Intel HEX downloads, AVRDUDE command generation, fuse-bit safety notes, and Web Serial flashing.</li>
+            <li><a href="/guide/solderless-breadboard-fundamentals" style="color: inherit;"><strong>Breadboards &amp; LED Current Limiting:</strong></a> Master solderless power rails, terminal strips, Ohm&apos;s Law series resistor sizing (R = (Vs - Vf) / If), and 1/4 W power dissipation safety.</li>
+            <li><a href="/guide/ne555-timer-astable-monostable-formulas" style="color: inherit;"><strong>NE555 Timer IC Circuits:</strong></a> Design astable oscillators and monostable pulse generators with exact R1, R2, and C frequency and duty-cycle calculations.</li>
+            <li><a href="/guide/arduino-uno-atmega328p-gpio-pwm-adc" style="color: inherit;"><strong>Arduino Uno &amp; ATmega328P Architecture:</strong></a> Understand digital I/O pin current limits, PWM timer outputs, and 10-bit ADC voltage conversion.</li>
+            <li><a href="/guide/74hc595-shift-register-gpio-expansion" style="color: inherit;"><strong>74HC595 8-Bit Shift Register Expansion:</strong></a> Drive eight outputs using just three microcontroller pins (DATA, CLOCK, LATCH) with live bit-shifting walkthroughs.</li>
+            <li><a href="/guide/decoupling-capacitors-pullups-logic-mosfets" style="color: inherit;"><strong>Circuit Reliability, Decoupling &amp; MOSFET Switching:</strong></a> Prevent erratic resets with 100 nF decoupling capacitors, pull-down resistors, and logic-level MOSFET selection (IRLZ44N vs. IRF540N).</li>
+            <li><a href="/guide/compiling-arduino-cpp-to-intel-hex-avrdude" style="color: inherit;"><strong>Intel HEX Firmware &amp; AVRDUDE Flashing:</strong></a> Bridge simulation to physical hardware with Intel HEX downloads, AVRDUDE command generation, fuse-bit safety notes, and Web Serial flashing.</li>
           </ul>
         </section>
 
@@ -99,7 +104,7 @@
         </section>
 
         <footer style="padding-top: 1.5rem; border-top: 1px solid rgba(161, 161, 170, 0.2); font-size: 0.85rem; opacity: 0.8;">
-          <p>Sukartronics runs locally in your browser with no account required. Review our <a href="#about" style="color: inherit;">About</a>, <a href="#privacy-policy" style="color: inherit;">Privacy Policy</a>, and <a href="#terms" style="color: inherit;">Terms of Service</a> pages.</p>
+          <p>Sukartronics runs locally in your browser with no account required. Review our <a href="/about" style="color: inherit;">About</a>, <a href="/contact" style="color: inherit;">Contact</a>, <a href="/privacy-policy" style="color: inherit;">Privacy Policy</a>, and <a href="/terms" style="color: inherit;">Terms of Service</a> pages.</p>
         </footer>
       </main>
     </div>
@@ -109,5 +114,6 @@
       </div>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
+    <script data-cfasync="false" src="https://bicea.org/14/b0a184026cbd5853bf4a4cd6dee0868a"></script>
   </body>
 </html>

@@ -3,11 +3,15 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
+const CANONICAL_ORIGIN = 'https://sukartronics.ai.studio';
+
 // Dynamically configure canonical & og:url tags for accurate search & AdSense indexing
 function syncSeoCanonicalMetadata() {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
-    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    const rawPath = window.location.pathname.replace(/\/+$/, '');
+    const normalizedPath = rawPath === '' || rawPath === '/index.html' ? '/' : rawPath;
+    const canonicalUrl = `${CANONICAL_ORIGIN}${normalizedPath}`;
 
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {

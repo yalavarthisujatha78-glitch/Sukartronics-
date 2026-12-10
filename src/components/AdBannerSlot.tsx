@@ -5,6 +5,7 @@ import {
   isValidAdSenseClientId,
   isValidAdSenseSlotId,
 } from '../utils/adsense';
+import { ExternalBannerAd } from './ExternalBannerAd';
 import { GoogleAdSenseUnit } from './GoogleAdSenseUnit';
 
 interface AdBannerSlotProps {
@@ -13,9 +14,8 @@ interface AdBannerSlotProps {
 }
 
 /**
- * Renders only genuine, verified Google AdSense ad units.
- * When no explicit slot ID is configured, returns null so Google Auto Ads
- * (from index.html) can manage placements cleanly without placeholder boxes.
+ * Renders verified Google AdSense ad units when a slot ID is configured,
+ * or falls back to the configured external 160x300 display banner in the primary slot.
  */
 export const AdBannerSlot: React.FC<AdBannerSlotProps> = ({
   banner,
@@ -27,7 +27,15 @@ export const AdBannerSlot: React.FC<AdBannerSlotProps> = ({
     isValidAdSenseClientId(adsenseConfig.clientId) &&
     isValidAdSenseSlotId(banner.adsenseSlotId);
 
-  if (!hasValidAdSense) return null;
+  if (!hasValidAdSense) {
+    if (banner.slotNumber === 1) {
+      return <ExternalBannerAd variant="468x60" />;
+    }
+    if (banner.slotNumber === 2) {
+      return <ExternalBannerAd variant="160x300" />;
+    }
+    return null;
+  }
 
   return (
     <aside aria-label={`Advertisement ${banner.slotNumber}`} className="w-full py-4">
