@@ -1,4 +1,4 @@
-import { GuideWidgetId } from '../components/GuideInteractiveWidgets';
+import type { GuideWidgetId } from '../components/GuideInteractiveWidgets';
 
 export interface GuideSection {
   heading: string;
@@ -17,6 +17,7 @@ export interface ElectronicsGuide {
   category: string;
   title: string;
   readingTime: string;
+  bluf: string;
   summary: string;
   keyTakeaway: string;
   relatedPresetId: string;
@@ -45,6 +46,8 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
     category: 'Prototyping Basics',
     title: 'Complete Guide to Solderless Breadboards, Power Rails, and LED Resistors',
     readingTime: '6 min read',
+    bluf:
+      'On a solderless breadboard, rows a–e and f–j are separate 5-hole terminal strips split by the center IC trench, while edge rails carry continuous power. Protect LEDs by wiring a series resistor sized with R = (Vs − Vf) / I — typically 220 Ω on 5 V.',
     summary:
       'Understand how internal phosphor-bronze contact strips connect rows a–e and f–j, how to straddle the center DIP channel safely, and how to size current-limiting resistors with Ohm’s Law.',
     keyTakeaway:
@@ -96,6 +99,8 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
     category: 'Analog & Timing ICs',
     title: 'NE555 Timer IC Explained: Astable Oscillators, Duty Cycle, and Monostable Delays',
     readingTime: '7 min read',
+    bluf:
+      'The NE555 timer oscillates continuously in astable mode using two resistors and a capacitor at frequency f = 1.44 / ((R1 + 2×R2) × C) and duty cycle (R1 + R2) / (R1 + 2×R2). Tie RESET (pin 4) to Vcc and bypass pin 5 (CTRL) with 10 nF.',
     summary:
       'Master the classic 8-pin NE555 timer IC. Learn pin functions, astable square-wave frequency calculations, monostable one-shot pulse timing, and decoupling best practices.',
     keyTakeaway:
@@ -147,6 +152,8 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
     category: 'Microcontrollers',
     title: 'Arduino Uno & ATmega328P Architecture: Digital I/O, PWM Timers, and 10-Bit ADC',
     readingTime: '6 min read',
+    bluf:
+      'Arduino Uno (ATmega328P) digital pins should be limited to 20 mA continuous current, while INPUT_PULLUP enables internal 20–50 kΩ resistors to stop floating inputs. Pins A0–A5 read 0–1023 via a 10-bit ADC (V = ADC / 1023 × Vref), and Timer0/1/2 drive hardware PWM.',
     summary:
       'A practical hardware reference for the ATmega328P microcontroller covering safe pin current limits, internal pull-ups, hardware PWM frequencies, I2C/SPI buses, and analog sampling.',
     keyTakeaway:
@@ -191,6 +198,8 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
     category: 'Digital Logic',
     title: 'Expanding Microcontroller Pins with the 74HC595 8-Bit Shift Register',
     readingTime: '5 min read',
+    bluf:
+      'The 74HC595 serial-in, parallel-out shift register expands three microcontroller pins (DS data, SHCP clock, STCP latch) into eight parallel outputs Q0–Q7. Tie MR (pin 10) to Vcc and OE (pin 13) to GND, decouple with 100 nF, and keep total package current under 70 mA.',
     summary:
       'Drive 8, 16, or 32 outputs using just three microcontroller GPIO lines. Learn the difference between the shift clock (SHCP) and storage latch (STCP) and how daisy-chaining works.',
     keyTakeaway:
@@ -232,6 +241,8 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
     category: 'Power & Reliability',
     title: 'Essential Circuit Reliability: 100 nF Decoupling, Pull-Ups, and Logic-Level MOSFETs',
     readingTime: '6 min read',
+    bluf:
+      'Prevent microcontroller brown-outs, I2C bus distortion, and transistor failure with three rules: bypass every IC with a 100 nF ceramic capacitor, pull up I2C SDA/SCL lines with 4.7 kΩ resistors, and drive inductive loads using logic-level MOSFETs (IRLB8721 or IRLZ44N) with a 10 kΩ gate pull-down and flyback diode.',
     summary:
       'Prevent random microcontroller resets, sluggish I2C buses, and overheating transistors by applying three core hardware design habits used on production PCBs.',
     keyTakeaway:
@@ -269,6 +280,8 @@ export const ELECTRONICS_GUIDES: ElectronicsGuide[] = [
     category: 'Firmware & Tooling',
     title: 'Understanding Intel HEX Files and Flashing AVR Microcontrollers with AVRDUDE',
     readingTime: '5 min read',
+    bluf:
+      'Compiling Arduino C++ produces an ASCII Intel HEX-86 file (:LLAAAATT[DD...]CC) containing memory addresses, firmware bytes, and per-line checksums. Flash ATmega328P targets (32,256 bytes Flash, 2,048 bytes SRAM) using AVRDUDE at 115200 baud or Web Serial while verifying fuse bytes to avoid bricking.',
     summary:
       'Learn what each field inside an Intel HEX-86 record means, how firmware size maps to ATmega328P flash memory, and how to flash compiled .hex files onto real hardware.',
     keyTakeaway:

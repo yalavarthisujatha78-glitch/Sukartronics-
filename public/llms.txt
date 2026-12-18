@@ -1,0 +1,32 @@
+# Sukartronics
+
+> Sukartronics is a free, login-free browser circuit simulator and electronics engineering workbench. Wire 170-, 400-, and 830-tie solderless breadboards across 1,100+ electronic components, run live Electrical Rule Checks (ERC), simulate Arduino C++ firmware, and export Intel HEX files, AVRDUDE commands, and Bills of Materials (BOM).
+
+## Core Workbench Capabilities
+
+- **Interactive Solderless Breadboards**: Snap-to-grid 170-tie, 400-tie, and 830-tie breadboards with 2.54 mm hole pitch, automatic copper strip highlighting, and obstacle-avoiding orthogonal A* wire routing.
+- **Electrical Rule Checking (ERC)**: Live bench-ready validation for missing LED current-limiting resistors, floating inputs/MOSFET gates, missing IC decoupling capacitors, polarity errors, and over-current hazards.
+- **Arduino C++ Simulation & Serial Monitor**: Real-time simulation for Arduino Uno/Nano/Mega (ATmega328P/2560), ESP32, STM32, RP2040, NE555 timers, 74HC/CD4000 logic ICs, servos, OLEDs, LCDs, sensors, and buzzers.
+- **Firmware & Manufacturing Export**: Built-in C++ compiler outputting standard Intel HEX-86 (`.hex`) binaries, ready-to-run `avrdude` CLI commands, Web Serial USB flashing, portable JSON workspace files, and CSV/printable Bills of Materials (BOM).
+- **Parametric Component Library**: Over 1,100 parts with live editable resistance, capacitance, forward voltage, frequency, and custom reference designators.
+
+## Electronics Engineering Guides
+
+- [Solderless Breadboards & LED Resistor Sizing](https://sukartronics.ai.studio/guide/solderless-breadboard-fundamentals): How rows a–e and f–j wire across the center DIP channel and how to calculate LED current-limiting resistors using R = (Vs − Vf) / I.
+- [NE555 Timer IC Astable & Monostable Formulas](https://sukartronics.ai.studio/guide/ne555-timer-astable-monostable-formulas): Complete NE555 pinout, astable frequency f = 1.44 / ((R1 + 2×R2) × C), duty cycle equations, and 10 nF CTRL pin decoupling.
+- [Arduino Uno & ATmega328P GPIO, PWM & 10-Bit ADC](https://sukartronics.ai.studio/guide/arduino-uno-atmega328p-gpio-pwm-adc): Digital pin 20 mA continuous limits, INPUT_PULLUP switch wiring, Timer0/1/2 PWM conflicts, and 10-bit ADC scaling.
+- [74HC595 8-Bit Shift Register GPIO Expansion](https://sukartronics.ai.studio/guide/74hc595-shift-register-gpio-expansion): Driving 8+ outputs from 3 MCU pins (DS, SHCP, STCP), tying MR high and OE low, daisy-chaining Q7', and 70 mA package limits.
+- [Decoupling Capacitors, Pull-Ups & Logic-Level MOSFETs](https://sukartronics.ai.studio/guide/decoupling-capacitors-pullups-logic-mosfets): Local 100 nF ceramic IC decoupling, 4.7 kΩ I2C pull-up sizing, IRLB8721/IRLZ44N logic-level MOSFET switching, and flyback diode protection.
+- [Compiling Arduino C++ to Intel HEX & AVRDUDE](https://sukartronics.ai.studio/guide/compiling-arduino-cpp-to-intel-hex-avrdude): Intel HEX-86 record structure (:LLAAAATT[DD...]CC), ATmega328P Flash/SRAM budgets, AVRDUDE commands, and fuse-bit safety.
+
+## Starter Circuits & Reference Pages
+
+- [Sukartronics Workbench & Starter Circuits](https://sukartronics.ai.studio/#templates): Pre-wired Ohm's Law LED demo, NE555 astable blinker, Arduino Uno + 74HC595 LED chaser, and IRLB8721 low-side MOSFET motor switch.
+- [Component Catalog](https://sukartronics.ai.studio/#catalog): Browse 1,100+ MCUs, DIP logic chips, timers, MOSFETs, sensors, displays, passives, and solderless breadboards.
+- [About Sukartronics](https://sukartronics.ai.studio/about): Platform architecture, editorial engineering standards, and local-storage privacy model.
+- [Contact & Support](https://sukartronics.ai.studio/contact): Bug reports, component requests, and environment diagnostics.
+- [Privacy Policy](https://sukartronics.ai.studio/privacy-policy) & [Terms of Service](https://sukartronics.ai.studio/terms): Browser storage details and hardware engineering safety disclaimer.
+
+## Extended AI Reference
+
+- [Full Technical Reference (llms-full.txt)](https://sukartronics.ai.studio/llms-full.txt): Complete component specs, starter circuit netlists/code summaries, guide formulas, pin tables, and FAQs.

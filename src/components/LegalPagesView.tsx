@@ -97,14 +97,20 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
           </div>
         </header>
 
-        <div className="mt-8 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1.5">
-            Key Engineering Takeaway
+        <section
+          aria-label="Quick summary"
+          className="mt-8 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-5 space-y-2.5"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            Quick Summary (BLUF)
           </p>
-          <p className="text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
-            {guide.keyTakeaway}
+          <p className="text-sm sm:text-base font-medium text-zinc-900 dark:text-zinc-100 leading-relaxed">
+            {guide.bluf}
           </p>
-        </div>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 pt-2 border-t border-zinc-200/70 dark:border-[#222936] leading-relaxed">
+            <strong className="text-zinc-800 dark:text-zinc-200">Key takeaway:</strong> {guide.keyTakeaway}
+          </p>
+        </section>
 
         <div className="mt-10 space-y-10">
           {guide.sections.map((section, sectionIdx) => (

@@ -1,0 +1,108 @@
+# Sukartronics — Complete Technical Reference (llms-full.txt)
+
+> Sukartronics (https://sukartronics.ai.studio/) is a free, login-free browser circuit simulator and electronics engineering learning platform. It combines a 1,100+ part component catalog, interactive 170-, 400-, and 830-tie solderless breadboards, obstacle-avoiding A* wire routing, live Electrical Rule Checking (ERC), Arduino C++ firmware simulation, Intel HEX compilation, AVRDUDE / Web Serial flashing, and Bill of Materials (BOM) export.
+
+---
+
+## 1. Platform Architecture & Core Features
+
+- **Canonical URL**: https://sukartronics.ai.studio/
+- **Sitemap**: https://sukartronics.ai.studio/sitemap.xml
+- **Breadboard Simulation**: Supports 170-tie mini (no rails), 400-tie half-size (30 rows, continuous top/bottom rails), and 830-tie full-size (63 rows, split top/bottom rails requiring center jumper bridge) solderless breadboards on a 2.54 mm (0.1 in) pitch grid. Dropping DIP ICs or passives snaps leads into holes and highlights contiguous internal copper strips (rows `a–e` and `f–j` separated by the center IC ravine).
+- **Electrical Rule Checking (ERC)**: Continuously inspects circuits for unresisted LEDs, excessive MCU GPIO sink/source current (>20 mA continuous on ATmega328P), missing 100 nF IC decoupling capacitors, floating MOSFET gates lacking pull-down resistors, reversed polarized capacitors/LEDs, and shorted supply rails.
+- **Microcontroller & C++ Execution**: Live interpreter and compiler supporting Arduino C++ (`setup()`, `loop()`, `pinMode()`, `digitalWrite()`, `digitalRead()`, `analogRead()`, `analogWrite()`, `shiftOut()`, `tone()`, `Serial`, `lcd`, `oled`, `tm1637`) across AVR, ESP32, STM32, and RP2040 boards.
+- **Firmware & Hardware Export**:
+  - **Intel HEX-86 (`.hex`)**: Generates standard `:LLAAAATT[DD...]CC` records with checksums and Flash/SRAM byte estimates.
+  - **AVRDUDE & Web Serial**: Generates ready-to-run `avrdude -c arduino -p m328p -P <PORT> -b 115200 -U flash:w:sketch.hex:i` commands and supports browser Web Serial upload.
+  - **BOM & Workspace JSON**: Exports itemized Bills of Materials (reference designator, part name, package, value, quantity) and portable JSON circuit backups (`localStorage` persisted locally, zero login required).
+
+---
+
+## 2. Key Electronic Component Categories (1,100+ Total Parts)
+
+### Microcontrollers & Development Boards
+- **Arduino Uno Rev3 (`ATmega328P`, Board, 5V, 16 MHz)**: 32,256 B Flash, 2,048 B SRAM, 14 digital I/O (`D0–D13`), 6 PWM (`D3, D5, D6, D9, D10, D11`), 6 10-bit ADC (`A0–A5`), I2C (`A4/A5`).
+- **Arduino Nano V3 (`ATmega328P`, DIP-30, 5V, 16 MHz)**: Breadboard-compatible ATmega328P with 8 analog inputs (`A0–A7`).
+- **Arduino Mega 2560 (`ATmega2560`, Board, 5V, 16 MHz)**: 253,952 B Flash, 8,192 B SRAM, extended digital/PWM header banks.
+- **ESP32 DevKit V1 (`ESP32-WROOM-32`, Board, 3.3V, 240 MHz)**: Dual-core Wi-Fi & Bluetooth SoC with multi-channel PWM, ADC, and 3.3 V logic I/O.
+- **STM32 Blue Pill (`STM32F103C8T6`, Board, 3.3V, 72 MHz)** & **Raspberry Pi Pico (`RP2040`, Board, 3.3V, 133 MHz)**.
+
+### Logic, Timing & Analog ICs
+- **NE555 (`DIP-8`, 4.5V–16V, 200 mA output)**: Precision timer IC supporting astable square-wave oscillation and monostable one-shot timing.
+- **SN74HC595N (`DIP-16`, 2V–6V, 70 mA max package current)**: 8-bit serial-in, parallel-out shift register (`DS`, `SHCP`, `STCP`, `MR`, `OE`, `Q0–Q7`, `Q7'`).
+- **74HC08 (`DIP-14`)**: Quad 2-input positive-AND CMOS logic gate.
+- **LM358 (`DIP-8`)**: Dual low-power operational amplifier.
+- **L293D (`DIP-16`)**: Quadruple high-current half-H motor driver with internal clamp diodes.
+
+### Power Switching, Regulators & Discrete Semiconductors
+- **IRLB8721 (`TO-220`) & IRLZ44N (`TO-220`)**: Logic-level N-channel power MOSFETs driven cleanly from 5 V microcontroller GPIO pins.
+- **LM2596 / LM7805 / AMS1117-3.3**: Step-down buck converter module and linear voltage regulators.
+- **Passive Components (Editable Values)**: Carbon/metal-film resistors (custom Ω/kΩ/MΩ), ceramic & electrolytic capacitors (custom nF/µF), 5 mm LEDs (Red, Amber, Green, Blue, White), diodes (`1N4007`, `1N5819`, `1N4148`), pushbuttons, potentiometers.
+
+### Displays, Sensors & Actuators
+- **SSD1306 0.96" OLED (128×64 I2C)**, **16×2 Character LCD (I2C)**, **TM1637 4-Digit 7-Segment Display**, **10-Segment LED Bar Graph**.
+- **BME680 Environmental Sensor**, **HC-SR04 Ultrasonic Sensor**, **SG90 Micro Servo**, **DC Brushed Motor**, **Piezo Buzzer**.
+
+---
+
+## 3. Pre-Wired Starter Circuits
+
+1. **LED + Current-Limiting Resistor (Ohm's Law Demo)** (`led-ohms-law`)
+   - **Specs**: Basics · 5V DC · 3 components (`power-rail-5v`, 220 Ω resistor `R1`, Red LED `D1`) · 3 traces.
+   - **Behavior**: Demonstrates ~13.6 mA safe LED current `(5.0 − 2.0) / 220`; changing `R1` to 47 Ω triggers real-time ERC over-current warnings.
+2. **NE555 Astable LED Blinker** (`ne555-astable-blinker`)
+   - **Specs**: Analog IC · 1.39 Hz · 8 components (`power-rail-5v`, `ic-ne555`, `R1 = 10 kΩ`, `R2 = 47 kΩ`, `C1 = 10 µF`, 100 nF decoupling capacitor `C_dec`, 220 Ω LED resistor, Amber LED) · 15 traces.
+   - **Behavior**: No-MCU astable multivibrator running at ~1.39 Hz and 54.8% duty cycle; tuning `R1`, `R2`, or `C1` updates frequency live.
+3. **Arduino Uno + 74HC595 8-Bit Shift Register LED Chaser** (`uno-74hc595-chaser`)
+   - **Specs**: MCU + Logic · 3-Pin SPI · 4 components (`arduino-uno`, `ic-74hc595`, 100 nF ceramic decoupling cap, 8-segment LED bar graph) · 18 traces.
+   - **Behavior**: Drives 8 outputs from Arduino pins `D11 (DS)`, `D12 (STCP)`, and `D13 (SHCP)` using `shiftOut()`, with `MR` tied HIGH and `OE` tied LOW.
+4. **Logic-Level MOSFET Low-Side Switch with Pull-Down** (`mosfet-low-side-switch`)
+   - **Specs**: Power · IRLB8721 · 7 components (`arduino-uno`, `semi-irlb8721`, DC motor `M1`, 220 Ω gate resistor `R_G`, 10 kΩ gate pull-down `R_PD`, status LED + 220 Ω resistor) · 10 traces.
+   - **Behavior**: Safely switches an inductive motor load on `D9` while holding the MOSFET gate at 0 V during MCU boot.
+5. **Additional Built-In Presets**:
+   - `arduino-blink` — Arduino Uno 3-Phase Traffic Signal (Red/Amber/Green LEDs + 220 Ω resistors + Serial telemetry)
+   - `ic-ne555-logic-lab` — Standalone NE555 + 74HC08 AND Gate + Pushbutton + DC Motor Lab
+   - `button-buzzer-alarm` — Pushbutton (`INPUT_PULLUP`), Piezo Buzzer (`tone()`), LED & I2C 16×2 LCD Alarm
+   - `potentiometer-servo` — Analog Potentiometer (`A0`) steering SG90 Servo (`D9`) + SSD1306 I2C OLED (`A4/A5`)
+   - `esp32-bargraph` — ESP32 DevKit V1 (3.3 V) animating LED Bar Graph & TM1637 4-Digit Counter
+
+---
+
+## 4. Electronics Engineering Guides (BLUF Summaries & Key Equations)
+
+### Guide 01: Solderless Breadboards, Power Rails & LED Resistors
+- **URL**: https://sukartronics.ai.studio/guide/solderless-breadboard-fundamentals
+- **BLUF**: On a solderless breadboard, rows a–e and f–j are separate 5-hole terminal strips split by the center IC trench, while edge rails carry continuous power. Protect LEDs by wiring a series resistor sized with `R = (Vs − Vf) / I` — typically 220 Ω on 5 V.
+- **Reference Values**: Red/Amber (`Vf = 1.8–2.1 V`) → 220 Ω @ 5V, 150 Ω @ 3.3V; Yellow/Green (`2.0–2.2 V`) → 220 Ω @ 5V, 120 Ω @ 3.3V; Blue/White (`3.0–3.3 V`) → 150 Ω @ 5V, 47–68 Ω @ 3.3V.
+
+### Guide 02: NE555 Timer IC (Astable & Monostable)
+- **URL**: https://sukartronics.ai.studio/guide/ne555-timer-astable-monostable-formulas
+- **BLUF**: The NE555 timer oscillates continuously in astable mode using two resistors and a capacitor at frequency `f = 1.44 / ((R1 + 2×R2) × C)` and duty cycle `(R1 + R2) / (R1 + 2×R2)`. Tie `RESET` (pin 4) to `Vcc` and bypass `CTRL` (pin 5) with 10 nF.
+- **Monostable Pulse Width**: `T = 1.1 × R × C`. Supply decoupling: 100 nF ceramic across pins 8 (`VCC`) and 1 (`GND`).
+
+### Guide 03: Arduino Uno & ATmega328P Architecture
+- **URL**: https://sukartronics.ai.studio/guide/arduino-uno-atmega328p-gpio-pwm-adc
+- **BLUF**: Arduino Uno (ATmega328P) digital pins should be limited to 20 mA continuous current, while `INPUT_PULLUP` enables internal 20–50 kΩ resistors to stop floating inputs. Pins `A0–A5` read `0–1023` via a 10-bit ADC (`V = ADC / 1023 × Vref`), and Timer0/1/2 drive hardware PWM.
+- **PWM Timers**: Timer0 (`D5, D6`, 976.56 Hz, shared with `millis()`/`delay()`); Timer1 (`D9, D10`, 490.20 Hz, disabled by `Servo.h`); Timer2 (`D3, D11`, 490.20 Hz, used by `tone()`).
+
+### Guide 04: 74HC595 8-Bit Shift Register GPIO Expansion
+- **URL**: https://sukartronics.ai.studio/guide/74hc595-shift-register-gpio-expansion
+- **BLUF**: The 74HC595 serial-in, parallel-out shift register expands three microcontroller pins (`DS` data, `SHCP` clock, `STCP` latch) into eight parallel outputs `Q0–Q7`. Tie `MR` (pin 10) to `Vcc` and `OE` (pin 13) to `GND`, decouple with 100 nF, and keep total IC package current below 70 mA.
+
+### Guide 05: Decoupling Capacitors, Pull-Ups & Logic-Level MOSFETs
+- **URL**: https://sukartronics.ai.studio/guide/decoupling-capacitors-pullups-logic-mosfets
+- **BLUF**: Prevent microcontroller brown-outs, I2C bus distortion, and transistor failure with three rules: bypass every IC with a 100 nF ceramic capacitor, pull up I2C `SDA/SCL` lines with 4.7 kΩ resistors, and drive inductive loads using logic-level MOSFETs (`IRLB8721`/`IRLZ44N`) with a 10 kΩ gate pull-down and flyback diode.
+
+### Guide 06: Intel HEX Files & Flashing AVR Microcontrollers with AVRDUDE
+- **URL**: https://sukartronics.ai.studio/guide/compiling-arduino-cpp-to-intel-hex-avrdude
+- **BLUF**: Compiling Arduino C++ produces an ASCII Intel HEX-86 file (`:LLAAAATT[DD...]CC`) containing memory addresses, firmware bytes, and per-line checksums. Flash ATmega328P targets (32,256 bytes Flash, 2,048 bytes SRAM) using AVRDUDE at 115200 baud or Web Serial while verifying fuse bytes to avoid bricking.
+- **Standard Command**: `avrdude -c arduino -p m328p -P COM3 -b 115200 -U flash:w:your_sketch.hex:i`
+
+---
+
+## 5. Site Policy & Support URLs
+
+- **About Us**: https://sukartronics.ai.studio/about
+- **Contact & Feedback**: https://sukartronics.ai.studio/contact
+- **Privacy Policy**: https://sukartronics.ai.studio/privacy-policy
+- **Terms of Service & Engineering Disclaimer**: https://sukartronics.ai.studio/terms

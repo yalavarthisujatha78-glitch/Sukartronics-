@@ -15,6 +15,12 @@ import {
   SUKARTRONICS_FAQS,
 } from '../data/educationalContent';
 import { FEATURED_STARTER_CIRCUITS } from '../data/presets';
+import {
+  buildGuideSchemaGraph,
+  buildHomeSchemaGraph,
+  buildInfoPageSchemaGraph,
+  CANONICAL_ORIGIN,
+} from '../data/seoSchema';
 import { ComponentCategory } from '../types/circuit';
 import { AdBannerSlotData } from '../utils/adBannerStorage';
 import { AdSenseConfig } from '../utils/adsense';
@@ -86,8 +92,6 @@ function parseRouteToSubPage(hash: string, pathname = ''): WebpageSubPage {
   return { type: 'home' };
 }
 
-const CANONICAL_ORIGIN = 'https://sukartronics.ai.studio';
-
 function subPageToPath(page: WebpageSubPage): string {
   switch (page.type) {
     case 'about':
@@ -123,6 +127,27 @@ function getSubPageTitle(page: WebpageSubPage): string {
     }
     default:
       return 'Sukartronics — Circuit Simulator, Breadboard & Microcontroller Workbench';
+  }
+}
+
+function getSubPageDescription(page: WebpageSubPage): string {
+  switch (page.type) {
+    case 'about':
+      return 'Learn about Sukartronics, our free browser-native microcontroller C++ circuit simulator, 1,100+ electronic component catalog, and hands-on electronics guides.';
+    case 'privacy':
+      return 'Read how Sukartronics keeps your circuits and Arduino C++ code stored locally in your browser without requiring user accounts.';
+    case 'terms':
+      return 'Terms of use and hardware safety disclaimer for the Sukartronics online circuit simulator, ERC checker, and Intel HEX firmware builder.';
+    case 'contact':
+      return 'Report circuit simulator bugs, request new electronic components or ICs, and reach the Sukartronics support tracker.';
+    case 'guide': {
+      const guide = ELECTRONICS_GUIDES.find((g) => g.slug === page.slug);
+      return guide
+        ? guide.bluf
+        : 'Practical electronics engineering reference guide on Sukartronics.';
+    }
+    default:
+      return 'Design and simulate circuits in your browser with 1,100+ electronic components, 170/400/830-tie solderless breadboards, live ERC, Arduino C++ compilation, and Intel HEX/BOM export.';
   }
 }
 
@@ -175,8 +200,11 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
 
   useEffect(() => {
     try {
-      const canonicalUrl = `${CANONICAL_ORIGIN}${subPageToPath(subPage)}`;
-      document.title = getSubPageTitle(subPage);
+      const routePath = subPageToPath(subPage);
+      const canonicalUrl = `${CANONICAL_ORIGIN}${routePath}`;
+      const nextTitle = getSubPageTitle(subPage);
+      const nextDesc = getSubPageDescription(subPage);
+      document.title = nextTitle;
 
       let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
       if (!canonical) {
@@ -193,6 +221,44 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
         document.head.appendChild(ogUrl);
       }
       ogUrl.content = canonicalUrl;
+
+      const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+      if (metaDesc) metaDesc.content = nextDesc;
+
+      const ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
+      if (ogTitle) ogTitle.content = nextTitle;
+
+      const ogDesc = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
+      if (ogDesc) ogDesc.content = nextDesc;
+
+      let jsonLdEl = document.getElementById('sukartronics-jsonld') as HTMLScriptElement | null;
+      if (!jsonLdEl) {
+        jsonLdEl =
+          document.querySelector<HTMLScriptElement>('script[type="application/ld+json"]') ??
+          document.createElement('script');
+        jsonLdEl.id = 'sukartronics-jsonld';
+        jsonLdEl.type = 'application/ld+json';
+        if (!jsonLdEl.parentNode) {
+          document.head.appendChild(jsonLdEl);
+        }
+      }
+
+      let schemaGraph: Record<string, unknown>;
+      if (subPage.type === 'guide') {
+        const guide =
+          ELECTRONICS_GUIDES.find((g) => g.slug === subPage.slug) ?? ELECTRONICS_GUIDES[0];
+        schemaGraph = buildGuideSchemaGraph(guide);
+      } else if (
+        subPage.type === 'about' ||
+        subPage.type === 'contact' ||
+        subPage.type === 'privacy' ||
+        subPage.type === 'terms'
+      ) {
+        schemaGraph = buildInfoPageSchemaGraph(subPage.type, nextTitle, nextDesc, routePath);
+      } else {
+        schemaGraph = buildHomeSchemaGraph();
+      }
+      jsonLdEl.textContent = JSON.stringify(schemaGraph);
     } catch {
       // Ignore restricted DOM environments
     }
@@ -401,7 +467,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                       Design, wire, and compile embedded hardware in one workspace.
                     </h1>
                     <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-[60ch]">
-                      Sukartronics pairs a {COMPONENTS_CATALOG.length.toLocaleString()}-part electronic component library and interactive solderless breadboards with live Arduino C++ simulation, Intel HEX firmware export, and practical circuit engineering guides.
+                      Sukartronics is a free, login-free browser circuit simulator and electronics engineering workbench. Wire 170-, 400-, and 830-tie solderless breadboards across {COMPONENTS_CATALOG.length.toLocaleString()}+ components, run live Electrical Rule Checks (ERC), simulate Arduino C++ firmware, and export Intel HEX files, AVRDUDE commands, and Bills of Materials (BOM).
                     </p>
                   </div>
 
@@ -507,6 +573,9 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
                   Engineered for circuit drafting, breadboard prototyping, and firmware verification.
                 </h2>
+                <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Build and verify embedded hardware without desktop installs: place customizable parts, snap leads onto 170/400/830-tie breadboards, catch wiring hazards with live ERC, simulate Arduino C++ code, and export production Intel HEX and BOM files.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -659,7 +728,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                         </a>
                       </h3>
                       <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                        {guide.summary}
+                        {guide.bluf}
                       </p>
                       <p className="text-xs text-zinc-700 dark:text-zinc-300 pt-2 border-t border-zinc-200/80 dark:border-[#222936] leading-relaxed">
                         <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
@@ -738,6 +807,9 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
                     Explore {COMPONENTS_CATALOG.length.toLocaleString()} ready-to-wire components and ICs.
                   </h2>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    Drop microcontrollers, DIP logic ICs, power MOSFETs, sensors, OLED/LCD displays, and passives onto the canvas, then edit exact ohms, farads, voltages, or custom designators directly in the inspector.
+                  </p>
                 </div>
 
                 {/* Interactive Category Filter Buttons (Single-line sideways slide) */}
@@ -815,6 +887,9 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
                     Open a pre-wired template and run the simulation immediately.
                   </h2>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    Every starter template loads verified net wiring, realistic passive values, and matching Arduino C++ telemetry—ready to simulate, tweak live component parameters, or inspect with ERC in one click.
+                  </p>
                 </div>
                 <button
                   type="button"
