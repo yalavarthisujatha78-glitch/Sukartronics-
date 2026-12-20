@@ -547,6 +547,36 @@ void loop() {
     },
   },
   {
+    id: 'breadboard-led-starter',
+    name: 'Breadboard + 5mm LED Starter',
+    shortTitle: 'Breadboard + LED',
+    categoryLabel: 'Prototyping · 400-Tie',
+    summary: '400-tie solderless breadboard with a 5mm red LED seated cleanly on row E (holes E7 and E8), ready for a series resistor and power supply.',
+    config: {
+      projectName: 'Breadboard & LED Starter',
+      components: [
+        { id: 'bb-1', type: 'breadboard-mini', x: 160, y: 120, rotation: 0, props: { boardFinish: 'ivory' } },
+        { id: 'led-1', type: 'led', x: 269, y: 160, rotation: 0, props: { color: '#EF4444', customLabel: 'D1' } },
+      ],
+      wires: [],
+      code: `// Breadboard + 5mm LED Starter
+// Placed: 400-tie solderless breadboard (bb-1) and red 5mm LED (led-1)
+// LED Cathode (-) is seated at row E, col 7 (e7)
+// LED Anode (+) is seated at row E, col 8 (e8)
+// Next step: add a 220 Ohm resistor and 5V supply rail to light D1 safely.
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("Breadboard + LED Starter Ready");
+}
+
+void loop() {
+  delay(1000);
+}
+`,
+    },
+  },
+  {
     id: 'blank-arduino',
     name: 'Blank Arduino Uno Canvas',
     shortTitle: 'Blank Uno Canvas',

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Code2, Cpu, Layers } from 'lucide-react';
 import { CircuitCanvas } from './components/CircuitCanvas';
+import { CircuitChatPanel } from './components/CircuitChatPanel';
 import { CodeTab, CodeWorkbench } from './components/CodeWorkbench';
 import { ComponentLibrary } from './components/ComponentLibrary';
 import { FeedbackSupportModal } from './components/FeedbackSupportModal';
@@ -30,6 +31,11 @@ import {
   ensureAdSenseScriptLoaded,
   loadAdSenseConfig,
 } from './utils/adsense';
+import {
+  attachPostMessageBridge,
+  ConnectWireParams,
+  PlaceComponentParams,
+} from './utils/postMessageBridge';
 import {
   createSavedProjectRecord,
   getStoredActiveProjectId,
@@ -158,15 +164,36 @@ export default function App() {
   ]);
   const [historyIndex, setHistoryIndex] = useState(0);
 
+  const componentsRef = useRef<PlacedComponent[]>(components);
+  const wiresRef = useRef<WireConnection[]>(wires);
+  const historyIndexRef = useRef<number>(historyIndex);
+  const activeWireColorRef = useRef<string>(activeWireColor);
+
+  useEffect(() => {
+    componentsRef.current = components;
+  }, [components]);
+  useEffect(() => {
+    wiresRef.current = wires;
+  }, [wires]);
+  useEffect(() => {
+    historyIndexRef.current = historyIndex;
+  }, [historyIndex]);
+  useEffect(() => {
+    activeWireColorRef.current = activeWireColor;
+  }, [activeWireColor]);
+
   const pushHistory = useCallback(
     (nextComponents: PlacedComponent[], nextWires: WireConnection[]) => {
+      const baseIdx = historyIndexRef.current;
+      const nextIdx = Math.min(baseIdx + 1, 39);
+      historyIndexRef.current = nextIdx;
       setHistory((prev) => {
-        const sliced = prev.slice(0, historyIndex + 1);
+        const sliced = prev.slice(0, baseIdx + 1);
         return [...sliced, { components: nextComponents, wires: nextWires }].slice(-40);
       });
-      setHistoryIndex((idx) => Math.min(idx + 1, 39));
+      setHistoryIndex(nextIdx);
     },
-    [historyIndex]
+    []
   );
 
   const [snapshot, setSnapshot] = useState<SimulationSnapshot>({
@@ -601,6 +628,122 @@ export default function App() {
     [wires, components, selectedWireId, pushHistory]
   );
 
+  // External postMessage API listener for programmatic component placement & wire connections
+  useEffect(() => {
+    return attachPostMessageBridge({
+      placeComponent: (params: PlaceComponentParams) => {
+        const def = COMPONENT_MAP[params.type];
+        if (!def) {
+          return { ok: false, error: `Unknown component type: "${params.type}".` };
+        }
+        const currentComps = componentsRef.current;
+        const requestedId = params.id;
+        if (requestedId && currentComps.some((c) => c.id === requestedId)) {
+          return { ok: false, error: `Component id "${requestedId}" already exists.` };
+        }
+
+        const offset = (currentComps.length % 6) * 24;
+        const newComp: PlacedComponent = {
+          id:
+            requestedId ||
+            `${params.type.split('-')[0]}-${Date.now().toString(36).slice(-4)}-${Math.random().toString(36).slice(2, 5)}`,
+          type: params.type,
+          x: params.x ?? 120 + offset,
+          y: params.y ?? 80 + offset,
+          rotation: params.rotation ?? 0,
+          props: { ...(def.defaultProps || {}), ...(params.props || {}) },
+        };
+
+        const nextComps = [...currentComps, newComp];
+        componentsRef.current = nextComps;
+        setComponents(nextComps);
+        setSelectedComponentId(newComp.id);
+        setSelectedWireId(null);
+        setIsDirty(true);
+        pushHistory(nextComps, wiresRef.current);
+        setActiveView('workbench');
+        setMobileSection('workspace');
+        showToast('success', `Placed ${def.shortName}`);
+        return { ok: true, component: newComp };
+      },
+      connectWire: (params: ConnectWireParams) => {
+        const currentComps = componentsRef.current;
+        const currentWires = wiresRef.current;
+
+        const fromComp = currentComps.find((c) => c.id === params.fromComponentId);
+        const toComp = currentComps.find((c) => c.id === params.toComponentId);
+        if (!fromComp) {
+          return { ok: false, error: `Source component "${params.fromComponentId}" not found.` };
+        }
+        if (!toComp) {
+          return { ok: false, error: `Target component "${params.toComponentId}" not found.` };
+        }
+
+        const fromDef = COMPONENT_MAP[fromComp.type];
+        const toDef = COMPONENT_MAP[toComp.type];
+        if (!fromDef?.pins.some((p) => p.id === params.fromPinId)) {
+          return {
+            ok: false,
+            error: `Pin "${params.fromPinId}" does not exist on "${fromComp.id}".`,
+          };
+        }
+        if (!toDef?.pins.some((p) => p.id === params.toPinId)) {
+          return {
+            ok: false,
+            error: `Pin "${params.toPinId}" does not exist on "${toComp.id}".`,
+          };
+        }
+        if (
+          params.fromComponentId === params.toComponentId &&
+          params.fromPinId === params.toPinId
+        ) {
+          return { ok: false, error: 'Cannot connect a pin to itself.' };
+        }
+
+        const exists = currentWires.some(
+          (w) =>
+            (w.fromComponentId === params.fromComponentId &&
+              w.fromPinId === params.fromPinId &&
+              w.toComponentId === params.toComponentId &&
+              w.toPinId === params.toPinId) ||
+            (w.fromComponentId === params.toComponentId &&
+              w.fromPinId === params.toPinId &&
+              w.toComponentId === params.fromComponentId &&
+              w.toPinId === params.fromPinId)
+        );
+        if (exists) {
+          return { ok: false, error: 'That wire connection already exists.' };
+        }
+
+        if (params.id && currentWires.some((w) => w.id === params.id)) {
+          return { ok: false, error: `Wire id "${params.id}" already exists.` };
+        }
+
+        const nextWire: WireConnection = {
+          id:
+            params.id ||
+            `w-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 5)}`,
+          fromComponentId: params.fromComponentId,
+          fromPinId: params.fromPinId,
+          toComponentId: params.toComponentId,
+          toPinId: params.toPinId,
+          color: params.color || activeWireColorRef.current,
+        };
+
+        const nextWires = [...currentWires, nextWire];
+        wiresRef.current = nextWires;
+        setWires(nextWires);
+        setSelectedWireId(nextWire.id);
+        setIsDirty(true);
+        pushHistory(currentComps, nextWires);
+        setActiveView('workbench');
+        setMobileSection('workspace');
+        showToast('success', `Connected ${fromComp.id}.${params.fromPinId} → ${toComp.id}.${params.toPinId}`);
+        return { ok: true, wire: nextWire };
+      },
+    });
+  }, [pushHistory, showToast]);
+
   const handleUpdateWireColor = useCallback(
     (wireId: string, color: string) => {
       const nextWires = wires.map((w) => (w.id === wireId ? { ...w, color } : w));
@@ -1000,6 +1143,13 @@ export default function App() {
         onClose={() => setSupportModalOpen(false)}
         onOpenPrivacyPolicy={handleOpenPrivacyPolicyFromModal}
         activeProjectSummary={activeProjectSummary}
+      />
+
+      {/* Interactive Telugu & English Circuit Chat Assistant */}
+      <CircuitChatPanel
+        projectName={projectName}
+        components={components}
+        wires={wires}
       />
 
       {/* Non-Intrusive Feedback Toast */}
