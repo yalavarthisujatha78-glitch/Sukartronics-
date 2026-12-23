@@ -7,6 +7,7 @@ import {
   FolderKanban,
   FolderOpen,
   Hammer,
+  MessageSquare,
   MessageSquareHeart,
   Moon,
   Save,
@@ -33,6 +34,8 @@ interface WorkspaceHeaderProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onOpenSupportModal: () => void;
+  chatOpen: boolean;
+  onToggleChat: () => void;
   onGoHome?: () => void;
 }
 
@@ -53,6 +56,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   isDark,
   onToggleTheme,
   onOpenSupportModal,
+  chatOpen,
+  onToggleChat,
   onGoHome,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -191,6 +196,23 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   starterModalOpen ? 'rotate-180' : ''
                 }`}
               />
+            </button>
+
+            {/* Circuit Chat Assistant Toggle (Docked in Header) */}
+            <button
+              type="button"
+              onClick={onToggleChat}
+              aria-expanded={chatOpen}
+              aria-controls="chat-container"
+              title="Open Circuit Chat assistant (Telugu & English)"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                chatOpen
+                  ? 'bg-amber-500/20 border-amber-500/70 text-amber-800 dark:text-amber-300'
+                  : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-[#1B222E] border-zinc-300/80 dark:border-[#273040]'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>Circuit Chat</span>
             </button>
 
             {/* Primary Action 1: Compile C++ */}

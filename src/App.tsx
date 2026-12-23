@@ -117,6 +117,7 @@ export default function App() {
   const [projectsModalOpen, setProjectsModalOpen] = useState(false);
   const [projectsModalTab, setProjectsModalTab] = useState<ProjectsModalTab>('projects');
   const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [flashModalTab, setFlashModalTab] = useState<FlashBuildTab>('flash');
   const [fitViewToken, setFitViewToken] = useState(0);
@@ -977,6 +978,8 @@ export default function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((d) => !d)}
         onOpenSupportModal={() => setSupportModalOpen(true)}
+        chatOpen={chatOpen}
+        onToggleChat={() => setChatOpen((prev) => !prev)}
         onGoHome={() => setActiveView('webpage')}
       />
 
@@ -1147,6 +1150,8 @@ export default function App() {
 
       {/* Interactive Telugu & English Circuit Chat Assistant */}
       <CircuitChatPanel
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
         projectName={projectName}
         components={components}
         wires={wires}

@@ -12,6 +12,8 @@ import { COMPONENT_MAP } from '../data/componentsCatalog';
 import { PlacedComponent, WireConnection } from '../types/circuit';
 
 interface CircuitChatPanelProps {
+  open: boolean;
+  onClose: () => void;
   projectName: string;
   components: PlacedComponent[];
   wires: WireConnection[];
@@ -55,11 +57,12 @@ function summarizeAction(action: ServerAction): string {
 }
 
 export const CircuitChatPanel: React.FC<CircuitChatPanelProps> = ({
+  open,
+  onClose,
   projectName,
   components,
   wires,
 }) => {
-  const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -67,11 +70,15 @@ export const CircuitChatPanel: React.FC<CircuitChatPanelProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-      window.setTimeout(() => inputRef.current?.focus(), 60);
-    }
-  }, [open, messages.length, loading]);
+    if (!open) return;
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    window.setTimeout(() => inputRef.current?.focus(), 60);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose, messages.length, loading]);
 
   // Listen for acknowledgements from our window.postMessage circuit bridge
   useEffect(() => {
@@ -218,23 +225,15 @@ export const CircuitChatPanel: React.FC<CircuitChatPanelProps> = ({
   };
 
   if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open circuit chat assistant"
-        className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-zinc-900 dark:bg-amber-500 text-zinc-50 dark:text-zinc-950 text-xs font-semibold shadow-lg border border-zinc-700/60 dark:border-amber-400/50 hover:opacity-95 transition-opacity cursor-pointer"
-      >
-        <MessageSquare className="w-4 h-4 shrink-0" />
-        <span className="whitespace-nowrap">Circuit Chat</span>
-      </button>
-    );
+    return null;
   }
 
   return (
     <div
       id="chat-container"
-      className="fixed bottom-4 left-4 z-40 w-[min(360px,calc(100vw-2rem))] max-h-[min(480px,calc(100dvh-5rem))] flex flex-col rounded-xl border border-zinc-300 dark:border-[#2A3344] bg-[#FAF9F6] dark:bg-[#0F131A] shadow-2xl overflow-hidden"
+      role="dialog"
+      aria-label="Circuit Chat Assistant"
+      className="fixed top-[102px] lg:top-[62px] right-2.5 sm:right-4 z-40 w-[min(368px,calc(100vw-1.25rem))] max-h-[calc(100dvh-7.25rem)] lg:max-h-[min(520px,calc(100dvh-4.75rem))] flex flex-col rounded-xl border border-zinc-300 dark:border-[#2A3344] bg-[#FAF9F6] dark:bg-[#0F131A] shadow-2xl overflow-hidden"
     >
       {/* Header */}
       <div className="px-3.5 py-2.5 border-b border-zinc-200 dark:border-[#222936] bg-white dark:bg-[#131822] flex items-center justify-between gap-2 shrink-0">
@@ -263,7 +262,7 @@ export const CircuitChatPanel: React.FC<CircuitChatPanelProps> = ({
           )}
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={onClose}
             title="Close chat"
             aria-label="Close chat"
             className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-[#1F2736] transition-colors cursor-pointer"
