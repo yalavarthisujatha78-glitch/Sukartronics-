@@ -5,6 +5,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {ELECTRONICS_GUIDES} from './src/data/educationalContent';
 import {
+  buildCompareSchemaGraph,
   buildGuideSchemaGraph,
   buildHomeSchemaGraph,
   buildInfoPageSchemaGraph,
@@ -17,86 +18,93 @@ interface StaticSeoRoute {
   path: string;
   title: string;
   description: string;
-  kind: 'about' | 'contact' | 'privacy' | 'terms' | 'guide';
+  kind: 'about' | 'contact' | 'privacy' | 'terms' | 'compare' | 'guide';
   guideSlug?: string;
 }
 
 const STATIC_SEO_ROUTES: StaticSeoRoute[] = [
   {
+    path: '/compare',
+    kind: 'compare',
+    title: 'Sukartronics vs Tinkercad, Wokwi & Falstad — Compare',
+    description:
+      'Compare Sukartronics vs Tinkercad Circuits, Wokwi, and Falstad across breadboards, live ERC, Arduino C++, Intel HEX export, BOM, and no-login privacy.',
+  },
+  {
     path: '/about',
     kind: 'about',
-    title: 'About Sukartronics — Browser Circuit Simulator & Electronics Workbench',
+    title: 'About Sukartronics — Online Circuit Simulator',
     description:
-      'Learn about Sukartronics, our free browser-native microcontroller C++ circuit simulator, 1,100+ electronic component catalog, and hands-on electronics guides.',
+      'Learn about Sukartronics, a free browser-native Arduino C++ circuit simulator with 1,100+ electronic parts, live ERC, and practical engineering guides.',
   },
   {
     path: '/contact',
     kind: 'contact',
     title: 'Contact & Support — Sukartronics',
     description:
-      'Report circuit simulator bugs, request new electronic components or ICs, and reach the Sukartronics support tracker.',
+      'Report circuit simulator bugs, request new microcontrollers or ICs for the catalog, and reach the Sukartronics support tracker anytime.',
   },
   {
     path: '/privacy-policy',
     kind: 'privacy',
-    title: 'Privacy Policy — Sukartronics',
+    title: 'Privacy Policy & Local Storage — Sukartronics',
     description:
-      'Read how Sukartronics keeps your circuits and Arduino C++ code stored locally in your browser without requiring user accounts.',
+      'Read how Sukartronics stores your circuits and Arduino C++ code locally in your browser without user accounts, plus ad cookie controls.',
   },
   {
     path: '/terms',
     kind: 'terms',
-    title: 'Terms of Service & Engineering Disclaimer — Sukartronics',
+    title: 'Terms of Service & Disclaimer — Sukartronics',
     description:
-      'Terms of use and hardware safety disclaimer for the Sukartronics online circuit simulator, ERC checker, and Intel HEX firmware builder.',
+      'Review the Terms of Service and hardware safety disclaimer for the Sukartronics online circuit simulator, ERC checker, and Intel HEX firmware builder.',
   },
   {
     path: '/guide/solderless-breadboard-fundamentals',
     kind: 'guide',
     guideSlug: 'solderless-breadboard-fundamentals',
-    title: 'Solderless Breadboards & LED Resistor Sizing Guide — Sukartronics',
+    title: 'Breadboard & LED Resistor Guide — Sukartronics',
     description:
-      'On a solderless breadboard, rows a–e and f–j are separate 5-hole terminal strips split by the center IC trench, while edge rails carry continuous power. Protect LEDs with R = (Vs − Vf) / I.',
+      'Learn how 170, 400, and 830-tie solderless breadboard rows wire across the center trench and size LED resistors with R = (Vs − Vf) / I safely.',
   },
   {
     path: '/guide/ne555-timer-astable-monostable-formulas',
     kind: 'guide',
     guideSlug: 'ne555-timer-astable-monostable-formulas',
-    title: 'NE555 Timer IC Astable & Monostable Formulas Guide — Sukartronics',
+    title: 'NE555 Timer Formulas & Pinout Guide — Sukartronics',
     description:
-      'The NE555 timer oscillates continuously in astable mode at frequency f = 1.44 / ((R1 + 2×R2) × C) and duty cycle (R1 + R2) / (R1 + 2×R2). Tie RESET to Vcc and bypass pin 5 with 10 nF.',
+      'Calculate NE555 astable frequency f = 1.44 / ((R1 + 2R2) × C), duty cycle, and monostable timing with pinout tables and a 10 nF CTRL bypass guide.',
   },
   {
     path: '/guide/arduino-uno-atmega328p-gpio-pwm-adc',
     kind: 'guide',
     guideSlug: 'arduino-uno-atmega328p-gpio-pwm-adc',
-    title: 'Arduino Uno & ATmega328P GPIO, PWM & 10-Bit ADC Guide — Sukartronics',
+    title: 'Arduino Uno GPIO, PWM & ADC Guide — Sukartronics',
     description:
-      'Arduino Uno (ATmega328P) digital pins should stay under 20 mA continuous, INPUT_PULLUP stops floating inputs, A0–A5 read 0–1023 via 10-bit ADC, and Timer0/1/2 drive PWM.',
+      'Master ATmega328P pin limits (20 mA), INPUT_PULLUP buttons, 10-bit ADC readings (0–1023), and Timer0/1/2 PWM channels on Arduino Uno.',
   },
   {
     path: '/guide/74hc595-shift-register-gpio-expansion',
     kind: 'guide',
     guideSlug: '74hc595-shift-register-gpio-expansion',
-    title: '74HC595 8-Bit Shift Register GPIO Expansion Guide — Sukartronics',
+    title: '74HC595 Shift Register Wiring Guide — Sukartronics',
     description:
-      'The 74HC595 shift register expands 3 microcontroller pins (DS, SHCP, STCP) into 8 outputs Q0–Q7. Tie MR high and OE low, add a 100 nF decoupling cap, and stay under 70 mA total.',
+      'Expand 3 Arduino pins (DS, SHCP, STCP) into 8 outputs using a 74HC595 shift register, MR/OE wiring rules, 100 nF decoupling, and 70 mA limits.',
   },
   {
     path: '/guide/decoupling-capacitors-pullups-logic-mosfets',
     kind: 'guide',
     guideSlug: 'decoupling-capacitors-pullups-logic-mosfets',
-    title: 'Decoupling Capacitors, Pull-Ups & Logic-Level MOSFETs — Sukartronics',
+    title: 'Decoupling, Pull-Ups & MOSFET Guide — Sukartronics',
     description:
-      'Prevent resets and transistor failure: bypass every IC with 100 nF, pull up I2C SDA/SCL lines with 4.7 kΩ resistors, and drive motors using logic-level MOSFETs with 10 kΩ pull-downs and flyback diodes.',
+      'Prevent resets and overheating with 100 nF IC decoupling caps, 4.7 kΩ I2C pull-ups, logic-level MOSFET 10 kΩ gate pull-downs, and flyback diodes.',
   },
   {
     path: '/guide/compiling-arduino-cpp-to-intel-hex-avrdude',
     kind: 'guide',
     guideSlug: 'compiling-arduino-cpp-to-intel-hex-avrdude',
-    title: 'Intel HEX Files, AVRDUDE Commands & AVR Fuse Bits Guide — Sukartronics',
+    title: 'Intel HEX & AVRDUDE Flashing Guide — Sukartronics',
     description:
-      'Compiling Arduino C++ outputs ASCII Intel HEX-86 records (:LLAAAATT[DD...]CC) with checksums. Flash ATmega328P targets via AVRDUDE at 115200 baud or Web Serial while checking fuse bytes.',
+      'Understand Intel HEX-86 records, track ATmega328P Flash/SRAM budgets, and flash Arduino firmware using AVRDUDE CLI commands or Web Serial.',
   },
 ];
 
@@ -162,6 +170,8 @@ export default defineConfig(() => {
             if (route.kind === 'guide' && route.guideSlug) {
               const guide = ELECTRONICS_GUIDES.find((g) => g.slug === route.guideSlug);
               schemaGraph = guide ? buildGuideSchemaGraph(guide) : buildHomeSchemaGraph();
+            } else if (route.kind === 'compare') {
+              schemaGraph = buildCompareSchemaGraph(route.title, route.description);
             } else if (route.kind !== 'guide') {
               schemaGraph = buildInfoPageSchemaGraph(
                 route.kind,

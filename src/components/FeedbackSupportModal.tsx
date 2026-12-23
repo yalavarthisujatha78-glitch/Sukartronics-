@@ -66,15 +66,15 @@ export const FeedbackSupportModal: React.FC<FeedbackSupportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="sukartronics-support-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl bg-[#FAF9F6] dark:bg-[#12161F] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
+        className="w-full max-w-lg max-h-[86dvh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#12161F] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-4">
+        {/* Pinned Header */}
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-3 shrink-0 bg-[#FAF9F6] dark:bg-[#12161F]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
               <MessageSquareHeart className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -96,14 +96,14 @@ export const FeedbackSupportModal: React.FC<FeedbackSupportModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Feedback and Support modal"
-            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1D2432] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-lg text-zinc-600 dark:text-zinc-300 bg-zinc-200/50 dark:bg-[#1B2230] hover:bg-zinc-200 dark:hover:bg-[#252E40] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-6 space-y-5">
+        {/* Scrollable Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-5">
           {/* Action Links */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <a
@@ -153,7 +153,7 @@ export const FeedbackSupportModal: React.FC<FeedbackSupportModalProps> = ({
               <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                 Include environment details with bug reports
               </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug mt-0.5">
                 Copies browser viewport &amp; workspace stats locally—no data is sent automatically.
               </p>
             </div>
@@ -209,6 +209,17 @@ export const FeedbackSupportModal: React.FC<FeedbackSupportModalProps> = ({
               </a>
             </div>
           </div>
+        </div>
+
+        {/* Pinned Footer with explicit Close / Back button */}
+        <div className="px-4 sm:px-6 py-3 border-t border-zinc-200 dark:border-[#222936] bg-[#F4F3EF]/85 dark:bg-[#0E1218] flex items-center justify-end shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-zinc-900 dark:bg-[#1E2635] hover:bg-amber-500 hover:text-zinc-950 text-zinc-100 transition-colors cursor-pointer"
+          >
+            Back / Close
+          </button>
         </div>
       </div>
     </div>

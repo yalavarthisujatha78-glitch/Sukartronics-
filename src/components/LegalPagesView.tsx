@@ -21,14 +21,57 @@ import {
   SUPPORT_FEATURE_URL,
   SUPPORT_ISSUES_URL,
 } from '../data/educationalContent';
+import { SIMULATOR_COMPARISON_ROWS } from '../data/seoSchema';
 
 export type WebpageSubPage =
   | { type: 'home' }
+  | { type: 'compare' }
   | { type: 'about' }
   | { type: 'privacy' }
   | { type: 'terms' }
   | { type: 'contact' }
   | { type: 'guide'; slug: string };
+
+export const SimulatorComparisonTable: React.FC = () => (
+  <div className="overflow-x-auto h-scroll-bar rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D]">
+    <table className="w-full min-w-[680px] text-left border-collapse text-xs sm:text-sm">
+      <thead>
+        <tr className="bg-zinc-100/90 dark:bg-[#131923] border-b border-zinc-200 dark:border-[#222936]">
+          <th className="px-4 py-3.5 font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
+            Capability
+          </th>
+          <th className="px-4 py-3.5 font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+            Sukartronics
+          </th>
+          <th className="px-4 py-3.5 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+            Tinkercad Circuits
+          </th>
+          <th className="px-4 py-3.5 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+            Wokwi
+          </th>
+          <th className="px-4 py-3.5 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+            Falstad Circuit
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-zinc-200 dark:divide-[#222936]">
+        {SIMULATOR_COMPARISON_ROWS.map((row) => (
+          <tr key={row.feature}>
+            <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
+              {row.feature}
+            </td>
+            <td className="px-4 py-3 text-zinc-900 dark:text-amber-100 font-medium bg-amber-500/5">
+              {row.sukartronics}
+            </td>
+            <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{row.tinkercad}</td>
+            <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{row.wokwi}</td>
+            <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{row.falstad}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
 
 interface LegalPagesViewProps {
   page: Exclude<WebpageSubPage, { type: 'home' }>;
@@ -47,18 +90,127 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
   onLaunchWithComponent,
   onOpenSupportModal,
 }) => {
-  const renderBackLink = () => (
-    <div className="mb-8">
+  const renderBackLink = (trailLabel?: string, isGuide?: boolean) => (
+    <div className="mb-8 flex flex-col gap-3">
       <button
         type="button"
         onClick={() => onNavigate({ type: 'home' })}
-        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:text-amber-700 dark:hover:text-amber-400 transition-colors cursor-pointer w-fit"
       >
         <ArrowLeft className="w-4 h-4 shrink-0" />
         <span>Back to Sukartronics Home</span>
       </button>
+      {trailLabel && (
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400"
+        >
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate({ type: 'home' });
+            }}
+            className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
+          >
+            Home
+          </a>
+          <span aria-hidden="true">/</span>
+          {isGuide && (
+            <>
+              <a
+                href="/#guides"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate({ type: 'home' });
+                }}
+                className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
+              >
+                Guides
+              </a>
+              <span aria-hidden="true">/</span>
+            </>
+          )}
+          <span className="text-zinc-800 dark:text-zinc-200 font-medium">{trailLabel}</span>
+        </nav>
+      )}
     </div>
   );
+
+  if (page.type === 'compare') {
+    return (
+      <article className="py-10 sm:py-14 max-w-5xl mx-auto space-y-10">
+        {renderBackLink('Compare Simulators')}
+
+        <header className="space-y-4 pb-8 border-b border-zinc-200 dark:border-[#222936]">
+          <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+            Online Circuit Simulator Comparison
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
+            Sukartronics vs. Tinkercad Circuits, Wokwi &amp; Falstad
+          </h1>
+          <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-3xl">
+            Sukartronics is a free, login-free online circuit simulator built for instant solderless breadboard prototyping, live Electrical Rule Checking (ERC), Arduino C++ simulation, Intel HEX/AVRDUDE output, and local-first privacy. Below is a factual side-by-side overview so you can pick the right tool for each build.
+          </p>
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={onLaunchWorkbench}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Cpu className="w-4 h-4 shrink-0" />
+              <span>Try Sukartronics Free — No Login</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </button>
+          </div>
+        </header>
+
+        <section className="space-y-4">
+          <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Feature-by-Feature Comparison
+          </h2>
+          <SimulatorComparisonTable />
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Feature notes reflect typical free-tier capabilities as publicly documented. Slide the table sideways on smaller screens to view all columns.
+          </p>
+        </section>
+
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 space-y-2.5">
+            <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
+              When to choose Sukartronics
+            </h2>
+            <ul className="space-y-2 pl-5 list-disc text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+              <li>You want instant prototyping without creating an account.</li>
+              <li>You wire 170-, 400-, or 830-tie breadboards and want live copper strip tracing.</li>
+              <li>You want ERC warnings for LED resistors, decoupling caps, polarity, and MOSFET gates.</li>
+              <li>You export Intel HEX binaries, AVRDUDE commands, Web Serial uploads, or CSV BOMs.</li>
+              <li>You prefer Telugu or English interactive guidance directly beside the canvas.</li>
+            </ul>
+          </div>
+          <div className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 space-y-2.5">
+            <h2 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50">
+              Where other tools excel
+            </h2>
+            <ul className="space-y-2 pl-5 list-disc text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+              <li>
+                <strong className="text-zinc-900 dark:text-zinc-100">Tinkercad Circuits:</strong>{' '}
+                Autodesk classroom rosters and block-based coding for younger beginners.
+              </li>
+              <li>
+                <strong className="text-zinc-900 dark:text-zinc-100">Wokwi:</strong>{' '}
+                Cloud-compiled multi-architecture MCU firmware (ESP32, RP2040, STM32) and VS Code workflows.
+              </li>
+              <li>
+                <strong className="text-zinc-900 dark:text-zinc-100">Falstad Circuit:</strong>{' '}
+                Fast idealized analog waveform animations and schematic textbook demos.
+              </li>
+            </ul>
+          </div>
+        </section>
+      </article>
+    );
+  }
 
   if (page.type === 'guide') {
     const guide: ElectronicsGuide =
@@ -68,7 +220,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
 
     return (
       <article className="py-10 sm:py-14 max-w-3xl mx-auto">
-        {renderBackLink()}
+        {renderBackLink(guide.title, true)}
 
         <header className="space-y-4 pb-8 border-b border-zinc-200 dark:border-[#222936]">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400">
@@ -247,7 +399,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
   if (page.type === 'about') {
     return (
       <article className="py-10 sm:py-14 max-w-3xl mx-auto space-y-8">
-        {renderBackLink()}
+        {renderBackLink('About')}
 
         <header className="space-y-3 pb-6 border-b border-zinc-200 dark:border-[#222936]">
           <p className="text-xs font-medium text-amber-700 dark:text-amber-400">About Us</p>
@@ -338,7 +490,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
   if (page.type === 'privacy') {
     return (
       <article className="py-10 sm:py-14 max-w-3xl mx-auto space-y-8">
-        {renderBackLink()}
+        {renderBackLink('Privacy Policy')}
 
         <header className="space-y-3 pb-6 border-b border-zinc-200 dark:border-[#222936]">
           <div className="inline-flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
@@ -476,7 +628,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
   if (page.type === 'terms') {
     return (
       <article className="py-10 sm:py-14 max-w-3xl mx-auto space-y-8">
-        {renderBackLink()}
+        {renderBackLink('Terms of Service')}
 
         <header className="space-y-3 pb-6 border-b border-zinc-200 dark:border-[#222936]">
           <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
@@ -552,7 +704,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
   // page.type === 'contact'
   return (
     <article className="py-10 sm:py-14 max-w-3xl mx-auto space-y-8">
-      {renderBackLink()}
+      {renderBackLink('Contact')}
 
       <header className="space-y-3 pb-6 border-b border-zinc-200 dark:border-[#222936]">
         <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Feedback &amp; Support</p>

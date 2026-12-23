@@ -22,6 +22,7 @@
 ## Starter Circuits & Reference Pages
 
 - [Sukartronics Workbench & Starter Circuits](https://sukartronics.ai.studio/#templates): Pre-wired Ohm's Law LED demo, NE555 astable blinker, Arduino Uno + 74HC595 LED chaser, and IRLB8721 low-side MOSFET motor switch.
+- [Compare Online Circuit Simulators](https://sukartronics.ai.studio/compare): Side-by-side comparison of Sukartronics vs. Tinkercad Circuits, Wokwi, and Falstad across breadboards, live ERC, Intel HEX/AVRDUDE output, BOM export, no-login privacy, and bilingual Telugu/English assistance.
 - [Component Catalog](https://sukartronics.ai.studio/#catalog): Browse 1,100+ MCUs, DIP logic chips, timers, MOSFETs, sensors, displays, passives, and solderless breadboards.
 - [About Sukartronics](https://sukartronics.ai.studio/about): Platform architecture, editorial engineering standards, and local-storage privacy model.
 - [Contact & Support](https://sukartronics.ai.studio/contact): Bug reports, component requests, and environment diagnostics.

@@ -16,16 +16,18 @@ import {
 } from '../data/educationalContent';
 import { FEATURED_STARTER_CIRCUITS } from '../data/presets';
 import {
+  buildCompareSchemaGraph,
   buildGuideSchemaGraph,
   buildHomeSchemaGraph,
   buildInfoPageSchemaGraph,
   CANONICAL_ORIGIN,
+  OG_IMAGE_URL,
 } from '../data/seoSchema';
 import { ComponentCategory } from '../types/circuit';
 import { AdBannerSlotData } from '../utils/adBannerStorage';
 import { AdSenseConfig } from '../utils/adsense';
 import { AdBannerSlot } from './AdBannerSlot';
-import { LegalPagesView, WebpageSubPage } from './LegalPagesView';
+import { LegalPagesView, SimulatorComparisonTable, WebpageSubPage } from './LegalPagesView';
 
 interface SukartronicsWebpageProps {
   isDark: boolean;
@@ -77,6 +79,7 @@ function parseRouteToSubPage(hash: string, pathname = ''): WebpageSubPage {
   const fromHash = (hash || '').replace(/^#\/?/, '').trim().toLowerCase();
   const fromPath = (pathname || '').replace(/^\/+|\/+$/g, '').trim().toLowerCase();
   const cleaned = fromHash || fromPath;
+  if (cleaned === 'compare' || cleaned === 'alternatives') return { type: 'compare' };
   if (cleaned === 'about') return { type: 'about' };
   if (cleaned === 'privacy' || cleaned === 'privacy-policy') return { type: 'privacy' };
   if (cleaned === 'terms' || cleaned === 'terms-of-service' || cleaned === 'disclaimer') {
@@ -94,6 +97,8 @@ function parseRouteToSubPage(hash: string, pathname = ''): WebpageSubPage {
 
 function subPageToPath(page: WebpageSubPage): string {
   switch (page.type) {
+    case 'compare':
+      return '/compare';
     case 'about':
       return '/about';
     case 'privacy':
@@ -111,12 +116,14 @@ function subPageToPath(page: WebpageSubPage): string {
 
 function getSubPageTitle(page: WebpageSubPage): string {
   switch (page.type) {
+    case 'compare':
+      return 'Sukartronics vs Tinkercad, Wokwi & Falstad — Compare';
     case 'about':
-      return 'About Sukartronics — Browser Circuit Simulator & Electronics Workbench';
+      return 'About Sukartronics — Online Circuit Simulator';
     case 'privacy':
-      return 'Privacy Policy — Sukartronics';
+      return 'Privacy Policy & Local Storage — Sukartronics';
     case 'terms':
-      return 'Terms of Service & Engineering Disclaimer — Sukartronics';
+      return 'Terms of Service & Disclaimer — Sukartronics';
     case 'contact':
       return 'Contact & Support — Sukartronics';
     case 'guide': {
@@ -126,20 +133,22 @@ function getSubPageTitle(page: WebpageSubPage): string {
         : 'Electronics Engineering Guide — Sukartronics';
     }
     default:
-      return 'Sukartronics — Circuit Simulator, Breadboard & Microcontroller Workbench';
+      return 'Sukartronics — Free Online Circuit & Arduino Simulator';
   }
 }
 
 function getSubPageDescription(page: WebpageSubPage): string {
   switch (page.type) {
+    case 'compare':
+      return 'Compare Sukartronics vs Tinkercad Circuits, Wokwi, and Falstad across breadboards, live ERC, Arduino C++, Intel HEX export, BOM, and no-login privacy.';
     case 'about':
-      return 'Learn about Sukartronics, our free browser-native microcontroller C++ circuit simulator, 1,100+ electronic component catalog, and hands-on electronics guides.';
+      return 'Learn about Sukartronics, a free browser-native Arduino C++ circuit simulator with 1,100+ electronic parts, live ERC, and practical engineering guides.';
     case 'privacy':
-      return 'Read how Sukartronics keeps your circuits and Arduino C++ code stored locally in your browser without requiring user accounts.';
+      return 'Read how Sukartronics stores your circuits and Arduino C++ code locally in your browser without user accounts, plus ad cookie controls.';
     case 'terms':
-      return 'Terms of use and hardware safety disclaimer for the Sukartronics online circuit simulator, ERC checker, and Intel HEX firmware builder.';
+      return 'Review the Terms of Service and hardware safety disclaimer for the Sukartronics online circuit simulator, ERC checker, and Intel HEX firmware builder.';
     case 'contact':
-      return 'Report circuit simulator bugs, request new electronic components or ICs, and reach the Sukartronics support tracker.';
+      return 'Report circuit simulator bugs, request new microcontrollers or ICs for the catalog, and reach the Sukartronics support tracker anytime.';
     case 'guide': {
       const guide = ELECTRONICS_GUIDES.find((g) => g.slug === page.slug);
       return guide
@@ -147,7 +156,7 @@ function getSubPageDescription(page: WebpageSubPage): string {
         : 'Practical electronics engineering reference guide on Sukartronics.';
     }
     default:
-      return 'Design and simulate circuits in your browser with 1,100+ electronic components, 170/400/830-tie solderless breadboards, live ERC, Arduino C++ compilation, and Intel HEX/BOM export.';
+      return 'Simulate Arduino C++, wire 170–830 tie breadboards, check ERC, and export Intel HEX or BOM across 1,100+ parts—free in your browser with no login required.';
   }
 }
 
@@ -231,6 +240,18 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
       const ogDesc = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
       if (ogDesc) ogDesc.content = nextDesc;
 
+      const ogImage = document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
+      if (ogImage) ogImage.content = OG_IMAGE_URL;
+
+      const twTitle = document.querySelector<HTMLMetaElement>('meta[name="twitter:title"]');
+      if (twTitle) twTitle.content = nextTitle;
+
+      const twDesc = document.querySelector<HTMLMetaElement>('meta[name="twitter:description"]');
+      if (twDesc) twDesc.content = nextDesc;
+
+      const twImage = document.querySelector<HTMLMetaElement>('meta[name="twitter:image"]');
+      if (twImage) twImage.content = OG_IMAGE_URL;
+
       let jsonLdEl = document.getElementById('sukartronics-jsonld') as HTMLScriptElement | null;
       if (!jsonLdEl) {
         jsonLdEl =
@@ -248,6 +269,8 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
         const guide =
           ELECTRONICS_GUIDES.find((g) => g.slug === subPage.slug) ?? ELECTRONICS_GUIDES[0];
         schemaGraph = buildGuideSchemaGraph(guide);
+      } else if (subPage.type === 'compare') {
+        schemaGraph = buildCompareSchemaGraph(nextTitle, nextDesc);
       } else if (
         subPage.type === 'about' ||
         subPage.type === 'contact' ||
@@ -410,6 +433,18 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
               className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Templates
+            </a>
+            <a
+              href="/compare"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToSubPage({ type: 'compare' });
+              }}
+              className={`hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 ${
+                subPage.type === 'compare' ? 'text-zinc-950 dark:text-amber-300 font-semibold' : ''
+              }`}
+            >
+              Compare
             </a>
             <a
               href="/about"
@@ -942,6 +977,36 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
               </div>
             </section>
 
+            {/* SECTION 5B: SIMULATOR COMPARISON MATRIX */}
+            <section id="compare" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div className="space-y-2 max-w-2xl">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    How Sukartronics Compares
+                  </p>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance">
+                    Built for instant, login-free breadboard prototyping and hardware export.
+                  </h2>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    A factual look at how Sukartronics compares with Tinkercad Circuits, Wokwi, and Falstad across breadboards, live ERC checks, firmware output, and browser privacy.
+                  </p>
+                </div>
+                <a
+                  href="/compare"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToSubPage({ type: 'compare' });
+                  }}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+                >
+                  <span>Full Comparison</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </div>
+
+              <SimulatorComparisonTable />
+            </section>
+
             {/* SECTION 6: FREQUENTLY ASKED QUESTIONS */}
             <section id="faq" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
@@ -1065,6 +1130,18 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 </li>
                 <li>
                   <a
+                    href="/compare"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToSubPage({ type: 'compare' });
+                    }}
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Compare Simulators
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="#faq"
                     onClick={(e) => {
                       e.preventDefault();
@@ -1129,6 +1206,21 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                     className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
                   >
                     Contact Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/sitemap.xml"
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Sitemap
+                  </a>
+                  <span className="mx-2 opacity-50" aria-hidden="true">·</span>
+                  <a
+                    href="/llms.txt"
+                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
+                  >
+                    llms.txt
                   </a>
                 </li>
               </ul>

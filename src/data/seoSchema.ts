@@ -11,6 +11,87 @@ import {
 import { CIRCUIT_PRESETS, FEATURED_STARTER_CIRCUITS } from './presets';
 
 export const CANONICAL_ORIGIN = 'https://sukartronics.ai.studio';
+export const OG_IMAGE_URL = `${CANONICAL_ORIGIN}/og-image.jpg`;
+export const LOGO_URL = `${CANONICAL_ORIGIN}/favicon.svg`;
+
+export interface SimulatorComparisonRow {
+  feature: string;
+  sukartronics: string;
+  tinkercad: string;
+  wokwi: string;
+  falstad: string;
+}
+
+export const SIMULATOR_COMPARISON_ROWS: SimulatorComparisonRow[] = [
+  {
+    feature: 'No-login instant start',
+    sukartronics: 'Yes — open and wire immediately',
+    tinkercad: 'Account required to save or simulate',
+    wokwi: 'Run without login; login to save cloud projects',
+    falstad: 'Yes — instant browser applet',
+  },
+  {
+    feature: 'Solderless breadboards',
+    sukartronics: '170, 400 & 830-tie with copper strip trace',
+    tinkercad: 'Mini, small & full breadboards',
+    wokwi: 'Half breadboard (basic layouts)',
+    falstad: 'Schematic view only (no breadboard)',
+  },
+  {
+    feature: 'Component library & customization',
+    sukartronics: '1,100+ parts with editable Ω, µF, V & labels',
+    tinkercad: 'Curated beginner kit parts',
+    wokwi: 'Focused MCU & breakout catalog',
+    falstad: 'Idealized analog & digital primitives',
+  },
+  {
+    feature: 'Live Electrical Rule Check (ERC)',
+    sukartronics: 'Yes — LED resistors, decoupling, polarity, MOSFETs',
+    tinkercad: 'Basic visual burst warnings',
+    wokwi: 'No dedicated ERC pass',
+    falstad: 'Current animation & scope waveforms',
+  },
+  {
+    feature: 'Arduino C++ simulation',
+    sukartronics: 'Yes — live Serial, OLED, LCD & sensors',
+    tinkercad: 'Yes — Blocks & C++ editor',
+    wokwi: 'Yes — AVR, ESP32, RP2040, STM32 toolchains',
+    falstad: 'No microcontroller C++ runner',
+  },
+  {
+    feature: 'Intel HEX, AVRDUDE & Web Serial',
+    sukartronics: 'Built-in .hex export, CLI & Web Serial flash',
+    tinkercad: '.ino source download only',
+    wokwi: 'Cloud build & binary download (varies by tier)',
+    falstad: 'Not applicable',
+  },
+  {
+    feature: 'CSV / printable BOM export',
+    sukartronics: 'Yes — itemized Bill of Materials',
+    tinkercad: 'Component list view',
+    wokwi: 'diagram.json only',
+    falstad: 'Netlist / text export',
+  },
+  {
+    feature: 'Project storage & privacy',
+    sukartronics: 'Local browser storage + portable JSON',
+    tinkercad: 'Cloud-stored in Autodesk account',
+    wokwi: 'Public by default on free tier',
+    falstad: 'URL hash or local text file',
+  },
+  {
+    feature: 'Circuit assistant (Telugu & English)',
+    sukartronics: 'Built-in bilingual Q&A & part placement',
+    tinkercad: 'Not included',
+    wokwi: 'Not included',
+    falstad: 'Not included',
+  },
+];
+
+export interface BreadcrumbItem {
+  name: string;
+  path: string;
+}
 
 export interface StaticComponentHighlight {
   category: string;
@@ -125,6 +206,11 @@ export const ORGANIZATION_JSONLD = {
   '@id': `${CANONICAL_ORIGIN}/#organization`,
   name: 'Sukartronics',
   url: `${CANONICAL_ORIGIN}/`,
+  logo: {
+    '@type': 'ImageObject',
+    url: LOGO_URL,
+  },
+  image: OG_IMAGE_URL,
   description:
     'Free browser-native electronic circuit simulator, solderless breadboard prototyping tool, Arduino C++ workbench, and electronics engineering learning hub.',
   sameAs: ['https://github.com/sukartronics/sukartronics-workbench'],
@@ -135,12 +221,16 @@ export const SOFTWARE_APPLICATION_JSONLD = {
   '@id': `${CANONICAL_ORIGIN}/#software`,
   name: 'Sukartronics',
   url: `${CANONICAL_ORIGIN}/`,
+  image: OG_IMAGE_URL,
+  screenshot: OG_IMAGE_URL,
   applicationCategory: 'EducationalApplication',
   applicationSubCategory: 'Electronic Circuit Simulator & Microcontroller Workbench',
   operatingSystem: 'Web Browser',
   browserRequirements: 'Requires HTML5 Canvas and JavaScript',
   isAccessibleForFree: true,
-  inLanguage: 'en',
+  inLanguage: ['en', 'te'],
+  keywords:
+    'online circuit simulator, free Arduino simulator, solderless breadboard simulator, NE555 simulator, 74HC595 simulator, Electrical Rule Check, Intel HEX export, BOM export',
   description:
     'Browser-native circuit simulator featuring 170-, 400-, and 830-tie solderless breadboards, live Electrical Rule Checking (ERC), 1,100+ customizable electronic components, Arduino C++ simulation, Intel HEX compilation, AVRDUDE / Web Serial flashing, and BOM export.',
   featureList: [
@@ -149,6 +239,7 @@ export const SOFTWARE_APPLICATION_JSONLD = {
     'Arduino C++ simulation with live Serial Monitor, OLED, 16x2 LCD, servo, and sensor telemetry',
     '1,100+ electronic components with customizable resistance, capacitance, voltage, and reference designators',
     'Intel HEX-86 compilation, AVRDUDE CLI generator, Web Serial upload, JSON workspace, and CSV BOM export',
+    'Bilingual Telugu and English circuit assistant capable of placing components and wiring nets',
   ],
   offers: {
     '@type': 'Offer',
@@ -159,6 +250,34 @@ export const SOFTWARE_APPLICATION_JSONLD = {
     '@id': `${CANONICAL_ORIGIN}/#organization`,
   },
 };
+
+export function buildBreadcrumbList(items: BreadcrumbItem[], idUrl: string): Record<string, unknown> {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${idUrl}#breadcrumb`,
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: `${CANONICAL_ORIGIN}${item.path}`,
+    })),
+  };
+}
+
+export function buildFaqPageSchema(): Record<string, unknown> {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${CANONICAL_ORIGIN}/#faq`,
+    mainEntity: SUKARTRONICS_FAQS.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  };
+}
 
 export function buildHomeSchemaGraph(): Record<string, unknown> {
   return {
@@ -173,6 +292,7 @@ export function buildHomeSchemaGraph(): Record<string, unknown> {
         name: 'Sukartronics',
         publisher: { '@id': `${CANONICAL_ORIGIN}/#organization` },
       },
+      buildFaqPageSchema(),
     ],
   };
 }
@@ -183,12 +303,21 @@ export function buildGuideSchemaGraph(guide: ElectronicsGuide): Record<string, u
     '@context': 'https://schema.org',
     '@graph': [
       ORGANIZATION_JSONLD,
+      buildBreadcrumbList(
+        [
+          { name: 'Home', path: '/' },
+          { name: 'Guides', path: '/#guides' },
+          { name: guide.title, path: `/guide/${guide.slug}` },
+        ],
+        canonicalUrl
+      ),
       {
         '@type': 'TechArticle',
         '@id': `${canonicalUrl}#techarticle`,
         headline: guide.title,
         description: guide.summary,
         abstract: guide.bluf,
+        image: OG_IMAGE_URL,
         url: canonicalUrl,
         mainEntityOfPage: canonicalUrl,
         articleSection: guide.category,
@@ -196,7 +325,7 @@ export function buildGuideSchemaGraph(guide: ElectronicsGuide): Record<string, u
         dependencies: 'Browser circuit simulator, solderless breadboard, or standard 5V/3.3V discrete electronics kit',
         inLanguage: 'en',
         datePublished: '2026-12-09',
-        dateModified: '2026-12-18',
+        dateModified: '2026-12-19',
         author: { '@id': `${CANONICAL_ORIGIN}/#organization` },
         publisher: { '@id': `${CANONICAL_ORIGIN}/#organization` },
       },
@@ -219,6 +348,37 @@ export function buildGuideSchemaGraph(guide: ElectronicsGuide): Record<string, u
   };
 }
 
+export function buildCompareSchemaGraph(
+  title: string,
+  description: string
+): Record<string, unknown> {
+  const canonicalUrl = `${CANONICAL_ORIGIN}/compare`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ORGANIZATION_JSONLD,
+      buildBreadcrumbList(
+        [
+          { name: 'Home', path: '/' },
+          { name: 'Compare Simulators', path: '/compare' },
+        ],
+        canonicalUrl
+      ),
+      {
+        '@type': 'WebPage',
+        '@id': `${canonicalUrl}#webpage`,
+        name: title,
+        description,
+        url: canonicalUrl,
+        isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
+        publisher: { '@id': `${CANONICAL_ORIGIN}/#organization` },
+        inLanguage: 'en',
+        dateModified: '2026-12-19',
+      },
+    ],
+  };
+}
+
 export function buildInfoPageSchemaGraph(
   pageType: 'about' | 'contact' | 'privacy' | 'terms',
   title: string,
@@ -228,10 +388,23 @@ export function buildInfoPageSchemaGraph(
   const canonicalUrl = `${CANONICAL_ORIGIN}${routePath}`;
   const schemaType =
     pageType === 'about' ? 'AboutPage' : pageType === 'contact' ? 'ContactPage' : 'WebPage';
+  const labelMap: Record<typeof pageType, string> = {
+    about: 'About',
+    contact: 'Contact',
+    privacy: 'Privacy Policy',
+    terms: 'Terms of Service',
+  };
   return {
     '@context': 'https://schema.org',
     '@graph': [
       ORGANIZATION_JSONLD,
+      buildBreadcrumbList(
+        [
+          { name: 'Home', path: '/' },
+          { name: labelMap[pageType], path: routePath },
+        ],
+        canonicalUrl
+      ),
       {
         '@type': schemaType,
         '@id': `${canonicalUrl}#webpage`,
@@ -261,16 +434,44 @@ function renderStaticShellHeader(): string {
           <a href="/#guides" style="color: inherit; text-decoration: none;">Guides</a>
           <a href="/#catalog" style="color: inherit; text-decoration: none;">Catalog</a>
           <a href="/#templates" style="color: inherit; text-decoration: none;">Starter Circuits</a>
+          <a href="/compare" style="color: inherit; text-decoration: none;">Compare</a>
           <a href="/about" style="color: inherit; text-decoration: none;">About</a>
-          <a href="/contact" style="color: inherit; text-decoration: none;">Contact</a>
         </nav>
       </header>`;
 }
 
 function renderStaticShellFooter(): string {
   return `<footer style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(161, 161, 170, 0.2); font-size: 0.85rem; opacity: 0.85;">
-        <p>Sukartronics runs locally in your browser with no account required. Explore <a href="/" style="color: inherit;">Circuit Workbench</a>, <a href="/about" style="color: inherit;">About</a>, <a href="/contact" style="color: inherit;">Contact</a>, <a href="/privacy-policy" style="color: inherit;">Privacy Policy</a>, <a href="/terms" style="color: inherit;">Terms of Service</a>, and <a href="/llms.txt" style="color: inherit;">llms.txt</a>.</p>
+        <p>Sukartronics runs locally in your browser with no account required. Explore <a href="/" style="color: inherit;">Circuit Workbench</a>, <a href="/compare" style="color: inherit;">Compare Simulators</a>, <a href="/about" style="color: inherit;">About</a>, <a href="/contact" style="color: inherit;">Contact</a>, <a href="/privacy-policy" style="color: inherit;">Privacy Policy</a>, <a href="/terms" style="color: inherit;">Terms of Service</a>, <a href="/sitemap.xml" style="color: inherit;">Sitemap</a>, and <a href="/llms.txt" style="color: inherit;">llms.txt</a>.</p>
       </footer>`;
+}
+
+function renderStaticComparisonTable(): string {
+  const rows = SIMULATOR_COMPARISON_ROWS.map(
+    (r) =>
+      `<tr>
+                <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid rgba(161,161,170,0.2);"><strong>${esc(r.feature)}</strong></td>
+                <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid rgba(161,161,170,0.2);">${esc(r.sukartronics)}</td>
+                <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid rgba(161,161,170,0.2);">${esc(r.tinkercad)}</td>
+                <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid rgba(161,161,170,0.2);">${esc(r.wokwi)}</td>
+                <td style="padding: 0.45rem 0.6rem; border-bottom: 1px solid rgba(161,161,170,0.2);">${esc(r.falstad)}</td>
+              </tr>`
+  ).join('\n              ');
+
+  return `<table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
+          <thead>
+            <tr style="border-bottom: 2px solid rgba(161,161,170,0.3);">
+              <th style="padding: 0.5rem 0.6rem;">Feature</th>
+              <th style="padding: 0.5rem 0.6rem;">Sukartronics</th>
+              <th style="padding: 0.5rem 0.6rem;">Tinkercad Circuits</th>
+              <th style="padding: 0.5rem 0.6rem;">Wokwi</th>
+              <th style="padding: 0.5rem 0.6rem;">Falstad Circuit</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>`;
 }
 
 export function renderStaticHomeMainHtml(): string {
@@ -357,6 +558,14 @@ export function renderStaticHomeMainHtml(): string {
         </ul>
       </section>
 
+      <section id="compare" style="padding: 1.5rem 0; border-top: 1px solid rgba(161, 161, 170, 0.2);">
+        <h2 style="font-size: 1.35rem; margin-bottom: 0.6rem;">Compare Sukartronics vs. Tinkercad Circuits, Wokwi &amp; Falstad</h2>
+        <p style="max-width: 68ch; opacity: 0.9; margin-bottom: 0.9rem;">
+          See how Sukartronics stacks up for login-free breadboard prototyping, live Electrical Rule Checking (ERC), Intel HEX/AVRDUDE output, and local-first privacy. Read the full <a href="/compare" style="color: inherit;">online circuit simulator comparison</a>.
+        </p>
+        ${renderStaticComparisonTable()}
+      </section>
+
       <section id="faq" style="padding: 1.5rem 0; border-top: 1px solid rgba(161, 161, 170, 0.2);">
         <h2 style="font-size: 1.35rem; margin-bottom: 0.5rem;">Frequently Asked Questions</h2>
         <dl style="margin: 0;">
@@ -405,7 +614,10 @@ export function renderStaticRouteMainHtml(routePath: string): string | null {
 
     return `<main style="max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
       ${renderStaticShellHeader()}
-      <article style="padding: 2rem 0;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.85rem; opacity: 0.8; margin-top: 1.25rem;">
+        <a href="/" style="color: inherit;">Home</a> / <a href="/#guides" style="color: inherit;">Guides</a> / <span>${esc(guide.title)}</span>
+      </nav>
+      <article style="padding: 1.5rem 0 2rem;">
         <p style="font-size: 0.85rem; opacity: 0.8;">Guide ${esc(guide.number)} · ${esc(guide.category)} · ${esc(guide.readingTime)}</p>
         <h1 style="font-size: 2rem; line-height: 1.2; margin: 0.4rem 0 0.8rem;">${esc(guide.title)}</h1>
         <p style="opacity: 0.9;">${esc(guide.summary)}</p>
@@ -424,10 +636,40 @@ export function renderStaticRouteMainHtml(routePath: string): string | null {
     </main>`;
   }
 
+  if (routePath === '/compare') {
+    return `<main style="max-width: 960px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
+      ${renderStaticShellHeader()}
+      <nav aria-label="Breadcrumb" style="font-size: 0.85rem; opacity: 0.8; margin-top: 1.25rem;">
+        <a href="/" style="color: inherit;">Home</a> / <span>Compare Simulators</span>
+      </nav>
+      <article style="padding: 1.5rem 0 2rem;">
+        <h1 style="font-size: 2rem; line-height: 1.2; margin-bottom: 0.75rem;">Sukartronics vs. Tinkercad Circuits, Wokwi &amp; Falstad</h1>
+        <p style="font-weight: 500; max-width: 68ch;">Sukartronics is a free, login-free online circuit simulator built for instant solderless breadboard prototyping, live Electrical Rule Checking (ERC), Arduino C++ simulation, Intel HEX/AVRDUDE output, and local-first privacy. Below is a factual side-by-side comparison so you can pick the right simulator for each project.</p>
+        <section style="margin-top: 1.75rem;">
+          <h2 style="font-size: 1.35rem; margin-bottom: 0.75rem;">Feature-by-Feature Comparison</h2>
+          ${renderStaticComparisonTable()}
+        </section>
+        <section style="margin-top: 1.75rem;">
+          <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;">Choosing the Right Online Circuit Simulator</h2>
+          <ul style="padding-left: 1.25rem; display: grid; gap: 0.45rem;">
+            <li><strong>Choose Sukartronics</strong> when you want zero-login prototyping across 170-, 400-, and 830-tie breadboards, live ERC warnings, Intel HEX / AVRDUDE / Web Serial flashing, CSV BOM export, local-first storage, or Telugu &amp; English circuit guidance.</li>
+            <li><strong>Choose Tinkercad Circuits</strong> for classroom management with Autodesk accounts and block-based beginner programming.</li>
+            <li><strong>Choose Wokwi</strong> for deep cloud-compiled multi-architecture microcontroller firmware (ESP32, RP2040, STM32) and VS Code integration.</li>
+            <li><strong>Choose Falstad Circuit</strong> for fast idealized analog waveform visualization and textbook schematic demos.</li>
+          </ul>
+        </section>
+      </article>
+      ${renderStaticShellFooter()}
+    </main>`;
+  }
+
   if (routePath === '/about') {
     return `<main style="max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
       ${renderStaticShellHeader()}
-      <article style="padding: 2rem 0;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.85rem; opacity: 0.8; margin-top: 1.25rem;">
+        <a href="/" style="color: inherit;">Home</a> / <span>About</span>
+      </nav>
+      <article style="padding: 1.5rem 0 2rem;">
         <h1 style="font-size: 2rem; line-height: 1.2; margin-bottom: 0.75rem;">About Sukartronics</h1>
         <p style="font-weight: 500;">Sukartronics is a free, browser-native electronics education hub, circuit drafting workspace, and microcontroller simulation workbench built for students, makers, and hardware engineers without requiring sign-up or desktop installation.</p>
         <h2 style="font-size: 1.3rem; margin-top: 1.75rem;">What Sukartronics Offers</h2>
@@ -445,7 +687,10 @@ export function renderStaticRouteMainHtml(routePath: string): string | null {
   if (routePath === '/contact') {
     return `<main style="max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
       ${renderStaticShellHeader()}
-      <article style="padding: 2rem 0;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.85rem; opacity: 0.8; margin-top: 1.25rem;">
+        <a href="/" style="color: inherit;">Home</a> / <span>Contact</span>
+      </nav>
+      <article style="padding: 1.5rem 0 2rem;">
         <h1 style="font-size: 2rem; line-height: 1.2; margin-bottom: 0.75rem;">Sukartronics Feedback &amp; Support</h1>
         <p>Report a circuit simulation bug, request a new microcontroller, IC, or sensor for the component catalog, or suggest improvements to our electronics engineering guides.</p>
         <ul style="padding-left: 1.25rem; display: grid; gap: 0.5rem; margin-top: 1rem;">
@@ -461,7 +706,10 @@ export function renderStaticRouteMainHtml(routePath: string): string | null {
   if (routePath === '/privacy-policy') {
     return `<main style="max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
       ${renderStaticShellHeader()}
-      <article style="padding: 2rem 0;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.85rem; opacity: 0.8; margin-top: 1.25rem;">
+        <a href="/" style="color: inherit;">Home</a> / <span>Privacy Policy</span>
+      </nav>
+      <article style="padding: 1.5rem 0 2rem;">
         <p style="font-size: 0.85rem; opacity: 0.8;">Last Updated: ${esc(POLICY_LAST_UPDATED)}</p>
         <h1 style="font-size: 2rem; line-height: 1.2; margin: 0.4rem 0 0.75rem;">Privacy Policy</h1>
         <p>Sukartronics does not require user accounts or logins. Saved circuit projects, Arduino C++ sketches, and theme settings remain strictly on your device in browser localStorage unless you export JSON or HEX files. Display advertising is supported through Google AdSense (Publisher ID: ${esc(ADSENSE_PUBLISHER_ID)}), and visitors can manage ad personalization via Google Ads Settings.</p>
@@ -473,7 +721,10 @@ export function renderStaticRouteMainHtml(routePath: string): string | null {
   if (routePath === '/terms') {
     return `<main style="max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; line-height: 1.65;">
       ${renderStaticShellHeader()}
-      <article style="padding: 2rem 0;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.85rem; opacity: 0.8; margin-top: 1.25rem;">
+        <a href="/" style="color: inherit;">Home</a> / <span>Terms of Service</span>
+      </nav>
+      <article style="padding: 1.5rem 0 2rem;">
         <p style="font-size: 0.85rem; opacity: 0.8;">Last Updated: ${esc(POLICY_LAST_UPDATED)}</p>
         <h1 style="font-size: 2rem; line-height: 1.2; margin: 0.4rem 0 0.75rem;">Terms of Service &amp; Engineering Disclaimer</h1>
         <p>Sukartronics is an educational electronics learning aid and prototyping workspace. Always verify component pinouts, maximum voltage/current ratings, power dissipation, polarity, and safety compliance against official manufacturer datasheets before energizing physical circuits or flashing hardware.</p>
