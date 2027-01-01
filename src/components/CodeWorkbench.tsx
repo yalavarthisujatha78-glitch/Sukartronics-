@@ -48,8 +48,8 @@ function renderHighlightedCppLine(line: string): React.ReactNode {
   if (/^\s*#\w+/.test(codePart)) {
     return (
       <>
-        <span className="text-fuchsia-600 dark:text-fuchsia-400">{codePart}</span>
-        {commentPart && <span className="text-zinc-400 dark:text-zinc-500 italic">{commentPart}</span>}
+        <span className="text-[#C44D34] dark:text-[#F48C72]">{codePart}</span>
+        {commentPart && <span className="text-[#787E8C] dark:text-[#636E82] italic">{commentPart}</span>}
       </>
     );
   }
@@ -69,19 +69,19 @@ function renderHighlightedCppLine(line: string): React.ReactNode {
     const tok = match[0];
     let cls = '';
     if (tok.startsWith('"') || tok.startsWith("'")) {
-      cls = 'text-emerald-600 dark:text-emerald-400';
+      cls = 'text-[#2E7D32] dark:text-[#9BE070]';
     } else if (/^\d/.test(tok)) {
-      cls = 'text-amber-600 dark:text-amber-300';
+      cls = 'text-[#B86B11] dark:text-[#F2BC68]';
     } else if (/^(HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])$/.test(tok)) {
-      cls = 'text-teal-600 dark:text-teal-300 font-medium';
+      cls = 'text-[#0A8A68] dark:text-[#14C99A] font-medium';
     } else if (
       /^(setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|delay|delayMicroseconds|millis|micros|tone|noTone|map|constrain|Serial|lcd|oled|tm1637)$/.test(
         tok
       )
     ) {
-      cls = 'text-amber-700 dark:text-amber-400';
+      cls = 'text-[#0277BD] dark:text-[#67C3F3]';
     } else {
-      cls = 'text-violet-600 dark:text-purple-400 font-medium';
+      cls = 'text-[#C44D34] dark:text-[#F48C72] font-medium';
     }
     nodes.push(
       <span key={key++} className={cls}>
@@ -96,7 +96,7 @@ function renderHighlightedCppLine(line: string): React.ReactNode {
   }
   if (commentPart) {
     nodes.push(
-      <span key={key++} className="text-zinc-400 dark:text-zinc-500 italic">
+      <span key={key++} className="text-[#787E8C] dark:text-[#636E82] italic">
         {commentPart}
       </span>
     );
@@ -209,10 +209,10 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
   return (
     <section
       aria-label="Microcontroller C++ Code and Firmware Workbench"
-      className="flex flex-col h-full bg-[#FAF9F6] dark:bg-[#10141B] border-l border-zinc-200 dark:border-[#222936]"
+      className="flex flex-col h-full bg-[var(--sk-surface)] border-l border-[var(--sk-border)]"
     >
-      {/* Top Tabs Strip (Single-line sideways slide) */}
-      <div className="flex flex-nowrap items-center justify-between gap-1.5 px-2 pt-1.5 bg-[#F4F3EF] dark:bg-[#0D1016] border-b border-zinc-200 dark:border-[#222936] shrink-0">
+      {/* Top Tabs Strip */}
+      <div className="flex flex-nowrap items-center justify-between gap-1.5 px-2.5 pt-2 bg-[var(--sk-bg-subtle)] border-b border-[var(--sk-border)] shrink-0">
         <div className="flex-1 min-w-0 flex flex-nowrap items-center gap-0.5 h-scroll-bar" role="tablist">
           {tabs.map((t) => {
             const active = activeTab === t.id;
@@ -223,16 +223,16 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onTabChange(t.id)}
-                className={`relative inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-t-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-t-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'text-zinc-900 dark:text-zinc-50 bg-[#FAF9F6] dark:bg-[#10141B]'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                    ? 'text-[var(--sk-ink)] bg-[var(--sk-surface)] font-semibold'
+                    : 'text-[var(--sk-ink-muted)] hover:text-[var(--sk-ink)]'
                 }`}
               >
                 {t.icon}
                 <span>{t.label}</span>
                 {t.count !== undefined && (
-                  <span className="text-[10px] font-mono tabular-nums text-zinc-400">
+                  <span className="text-[10px] font-mono tabular-nums opacity-65">
                     ({t.count})
                   </span>
                 )}
@@ -240,7 +240,7 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                   <motion.span
                     layoutId="code-workbench-tab"
                     transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-amber-500 rounded-full"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[#E9AA4B] rounded-full"
                   />
                 )}
               </button>
@@ -255,9 +255,9 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
             type="button"
             onClick={handleCopyCode}
             title="Copy content"
-            className="mb-1 inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1C2330] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="mb-1 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-teal-500 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#14C99A] shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         )}
@@ -266,29 +266,27 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
       {/* TAB 1: C++ SKETCH EDITOR */}
       {activeTab === 'sketch' && (
         <div className="flex-1 flex flex-col min-h-0">
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] bg-[#F4F3EF]/80 dark:bg-[#131821] border-b border-zinc-200 dark:border-[#1E2533] text-zinc-500 dark:text-zinc-400 shrink-0">
-            <span>Microcontroller C++ · AVR / ESP32 / RP2040 / STM32</span>
-            <span className="font-mono tabular-nums">{codeLines.length} lines</span>
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] bg-[var(--sk-surface-muted)] border-b border-[var(--sk-border)] text-[var(--sk-ink-subtle)] shrink-0">
+            <span className="font-mono text-[10.5px]">Microcontroller C++ · AVR / ESP32 / RP2040</span>
+            <span className="font-mono text-[10.5px] tabular-nums">{codeLines.length} lines</span>
           </div>
 
-          <div className="relative flex-1 flex min-h-0 overflow-hidden bg-white dark:bg-[#0D1117]">
-            {/* Line Numbers */}
+          <div className="relative flex-1 flex min-h-0 overflow-hidden bg-[var(--sk-surface-inset)]">
             <div
               ref={gutterRef}
               aria-hidden="true"
-              className="w-11 py-3 pr-2.5 text-right font-mono text-xs leading-6 text-zinc-400 dark:text-zinc-600 bg-[#F7F6F2] dark:bg-[#0B0E14] border-r border-zinc-200/80 dark:border-[#1D2432] overflow-hidden select-none shrink-0 tabular-nums"
+              className="w-11 py-3 pr-2.5 text-right font-mono text-xs leading-6 text-[var(--sk-ink-subtle)]/70 bg-[var(--sk-bg-subtle)] border-r border-[var(--sk-border)] overflow-hidden select-none shrink-0 tabular-nums"
             >
               {codeLines.map((_, idx) => (
                 <div key={idx}>{idx + 1}</div>
               ))}
             </div>
 
-            {/* Editor Surface */}
             <div className="relative flex-1 min-w-0 overflow-hidden">
               <div
                 ref={highlightRef}
                 aria-hidden="true"
-                className="absolute inset-0 p-3 font-mono text-xs leading-6 whitespace-pre overflow-hidden pointer-events-none text-zinc-800 dark:text-zinc-200"
+                className="absolute inset-0 p-3 font-mono text-xs leading-6 whitespace-pre overflow-hidden pointer-events-none text-[var(--sk-ink)]"
               >
                 {codeLines.map((line, idx) => (
                   <div key={idx}>{renderHighlightedCppLine(line)}</div>
@@ -306,20 +304,20 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                 autoComplete="off"
                 autoCorrect="off"
                 aria-label="Microcontroller C++ code editor"
-                className="absolute inset-0 w-full h-full p-3 font-mono text-xs leading-6 whitespace-pre bg-transparent text-transparent caret-zinc-900 dark:caret-amber-400 resize-none focus:outline-none overflow-auto"
+                className="absolute inset-0 w-full h-full p-3 font-mono text-xs leading-6 whitespace-pre bg-transparent text-transparent caret-[var(--sk-ink)] dark:caret-[#E9AA4B] resize-none focus:outline-none overflow-auto"
               />
             </div>
           </div>
 
-          {/* Bottom Editor Action Deck — Single-line sideways slide */}
-          <div className="px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-zinc-200 dark:border-[#222936] bg-[#F4F3EF] dark:bg-[#0E1218] h-scroll-bar shrink-0">
+          {/* Bottom Editor Action Deck */}
+          <div className="px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-[var(--sk-border)] bg-[var(--sk-surface-muted)] h-scroll-bar shrink-0">
             <div className="flex flex-nowrap items-center justify-between gap-2 w-max min-w-full">
               <button
                 type="button"
                 onClick={onSaveWorkspaceJson}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-white dark:bg-[#171C26] border border-zinc-300/80 dark:border-[#262F40] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#1E2634] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="sk-btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
               >
-                <FileJson className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <FileJson className="w-3.5 h-3.5 text-[#E9AA4B] shrink-0" />
                 Save .json
               </button>
 
@@ -327,7 +325,7 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                 <button
                   type="button"
                   onClick={onCompile}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="sk-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Hammer className="w-3.5 h-3.5 shrink-0" />
                   Compile
@@ -335,7 +333,7 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenFlashBuildModal('flash')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="sk-btn-signal inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Usb className="w-3.5 h-3.5 shrink-0" />
                   Flash &amp; HEX

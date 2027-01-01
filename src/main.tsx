@@ -57,18 +57,18 @@ class RootErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <main className="min-h-dvh bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-6">
-          <div className="max-w-lg w-full rounded-2xl border border-zinc-200 dark:border-[#242D3D] bg-white dark:bg-[#11151E] p-6 space-y-4 shadow-xl">
-            <h1 className="font-display text-xl font-bold">
+        <main className="min-h-dvh bg-[#F6F4EE] dark:bg-[#06080C] text-[#111318] dark:text-[#F2F4F8] flex items-center justify-center p-6">
+          <div className="sk-surface-elevated max-w-lg w-full rounded-2xl p-7 space-y-4">
+            <h1 className="font-display text-xl font-bold tracking-tight">
               Sukartronics — Circuit Simulator &amp; Electronics Workbench
             </h1>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className="text-sm text-[#525763] dark:text-[#9AA3B5] leading-relaxed">
               The interactive workbench hit an unexpected browser error. Your saved circuits remain safe in browser storage. Reload to restore the full workspace.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-colors cursor-pointer"
+              className="sk-btn-primary inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer"
             >
               Reload Sukartronics
             </button>

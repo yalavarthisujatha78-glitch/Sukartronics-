@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   BookOpen,
   ChevronDown,
   Cpu,
@@ -43,7 +44,6 @@ import {
   MOTION_EASE,
   MotionScrollProgress,
   RevealStage,
-  ScrollTypewriterLines,
   SignalTraceBackdrop,
 } from './MotionPrimitives';
 
@@ -63,9 +63,9 @@ const COOKIE_NOTICE_STORAGE_KEY = 'sukartronics_cookie_notice_v1';
 
 const CATALOG_TABS: { id: 'all' | ComponentCategory; label: string }[] = [
   { id: 'all', label: 'Featured' },
-  { id: 'boards', label: 'MCUs & Boards' },
-  { id: 'ics', label: 'Logic & Analog ICs' },
-  { id: 'power', label: 'Power & MOSFETs' },
+  { id: 'boards', label: 'MCUs' },
+  { id: 'ics', label: 'Logic & ICs' },
+  { id: 'power', label: 'Power' },
   { id: 'sensors', label: 'Sensors' },
   { id: 'displays', label: 'Displays' },
 ];
@@ -373,117 +373,98 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
   const banner3 = adBanners[2];
 
   return (
-    <div className="min-h-dvh w-full overflow-x-clip bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100 scroll-smooth">
-      {/* Strict 3-Zone Top Bar Contract (Single line, slides sideways if ultra-narrow) */}
-      <header className="sticky top-0 z-30 bg-[#FAF9F6]/95 dark:bg-[#0E1218]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex flex-nowrap items-center justify-between gap-3 sm:gap-6 h-scroll-bar">
-          {/* Zone 1: Single clean wordmark */}
+    <div className="min-h-dvh w-full overflow-x-clip bg-[var(--sk-bg)] text-[var(--sk-ink)] scroll-smooth transition-colors duration-300">
+      {/* Frosted Architectural Header */}
+      <header className="sk-header sticky top-0 z-30">
+        <div className="max-w-[1220px] mx-auto px-5 sm:px-8 h-16 flex flex-nowrap items-center justify-between gap-4">
+          {/* Brand Wordmark */}
           <a
             href="#top"
             onClick={(e) => {
               e.preventDefault();
               navigateToSubPage({ type: 'home' });
             }}
-            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-[17px] font-bold tracking-[-0.02em] text-[var(--sk-ink)] whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
               <rect
                 x="1.5"
                 y="1.5"
                 width="21"
                 height="21"
-                rx="5"
-                className="fill-zinc-900 dark:fill-[#171D27] stroke-amber-500/80"
-                strokeWidth="1.5"
+                rx="6"
+                className="fill-[#111318] dark:fill-[#121722] stroke-[#E9AA4B]/70"
+                strokeWidth="1.4"
               />
               <path
                 d="M6.5 16.5V11L11 6.5H17.5"
-                stroke="#F59E0B"
+                stroke="#E9AA4B"
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <path
                 d="M11.5 17.5H17.5V12.5"
-                stroke="#14B8A6"
+                stroke="#14C99A"
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <circle cx="6.5" cy="16.5" r="2" fill="#F59E0B" />
-              <circle cx="17.5" cy="6.5" r="2" fill="#F59E0B" />
-              <circle cx="17.5" cy="12.5" r="2" fill="#14B8A6" />
+              <circle cx="6.5" cy="16.5" r="2" fill="#E9AA4B" />
+              <circle cx="17.5" cy="6.5" r="2" fill="#E9AA4B" />
+              <circle cx="17.5" cy="12.5" r="2" fill="#14C99A" />
             </svg>
             <span>Sukartronics</span>
           </a>
 
-          {/* Zone 2: 4 concise single-line text nav links */}
+          {/* Primary Navigation */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-600 dark:text-zinc-300"
+            className="hidden md:flex items-center gap-1 rounded-full border border-[var(--sk-border)] bg-[var(--sk-surface)]/70 px-1.5 py-1 text-[13px] font-medium text-[var(--sk-ink-muted)]"
           >
-            <a
-              href="#guides"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToSubPage({ type: 'home' }, 'guides');
-              }}
-              className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Guides
-            </a>
-            <a
-              href="#catalog"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToSubPage({ type: 'home' }, 'catalog');
-              }}
-              className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Catalog
-            </a>
-            <a
-              href="#templates"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToSubPage({ type: 'home' }, 'templates');
-              }}
-              className="hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Templates
-            </a>
-            <a
-              href="/compare"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToSubPage({ type: 'compare' });
-              }}
-              className={`hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 ${
-                subPage.type === 'compare' ? 'text-zinc-950 dark:text-amber-300 font-semibold' : ''
-              }`}
-            >
-              Compare
-            </a>
-            <a
-              href="/about"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToSubPage({ type: 'about' });
-              }}
-              className={`hover:text-zinc-950 dark:hover:text-amber-300 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 ${
-                subPage.type === 'about' ? 'text-zinc-950 dark:text-amber-300 font-semibold' : ''
-              }`}
-            >
-              About
-            </a>
+            {(
+              [
+                { label: 'Guides', href: '#guides', action: () => navigateToSubPage({ type: 'home' }, 'guides'), active: false },
+                { label: 'Catalog', href: '#catalog', action: () => navigateToSubPage({ type: 'home' }, 'catalog'), active: false },
+                { label: 'Templates', href: '#templates', action: () => navigateToSubPage({ type: 'home' }, 'templates'), active: false },
+                { label: 'Compare', href: '/compare', action: () => navigateToSubPage({ type: 'compare' }), active: subPage.type === 'compare' },
+                { label: 'About', href: '/about', action: () => navigateToSubPage({ type: 'about' }), active: subPage.type === 'about' },
+              ] as const
+            ).map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  item.action();
+                }}
+                className={`px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                  item.active
+                    ? 'bg-[var(--sk-accent-soft)] text-[var(--sk-accent)] font-semibold'
+                    : 'hover:text-[var(--sk-ink)] hover:bg-[var(--sk-surface-inset)]'
+                }`}
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
-          {/* Zone 3: 1 primary CTA */}
-          <div className="shrink-0">
+          {/* Right Controls: Theme Toggle + Primary Launch CTA */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              title={isDark ? 'Switch to light drafting theme' : 'Switch to dark obsidian theme'}
+              aria-label={isDark ? 'Switch to light drafting theme' : 'Switch to dark obsidian theme'}
+              className="p-2 rounded-xl border border-[var(--sk-border)] bg-[var(--sk-surface)]/80 text-[var(--sk-ink-muted)] hover:text-[var(--sk-ink)] hover:border-[var(--sk-border-strong)] transition-colors cursor-pointer shrink-0"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#E9AA4B]" /> : <Moon className="w-4 h-4" />}
+            </button>
+
             <button
               type="button"
               onClick={onLaunchWorkbench}
-              className="motion-btn-sheen inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="sk-btn-primary motion-btn-sheen inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4.5 py-2 rounded-xl text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Open Workbench</span>
               <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -493,7 +474,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
         <MotionScrollProgress />
       </header>
 
-      <main id="top" className="max-w-[1200px] mx-auto px-5 sm:px-8">
+      <main id="top" className="max-w-[1220px] mx-auto px-5 sm:px-8">
         {subPage.type !== 'home' ? (
           <LegalPagesView
             page={subPage}
@@ -505,105 +486,94 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
           />
         ) : (
           <>
-            {/* TOP OF PAGE: Instant + Scroll-Driven Live Editing Animation (3 Cursors + Box Drawing + Line-Wise C++ Typing) */}
-            <LiveEditingScrollShow onLaunchWorkbench={onLaunchWorkbench} />
-
-            <KineticMarqueeStrip />
-
-            {/* SECONDARY HERO BENCH SPLIT + Kinetic Signal Backdrop + Full-Width Specification Strip */}
-            <section className="relative pt-10 sm:pt-14 pb-10 sm:pb-12">
+            {/* SECTION 1: FLAGSHIP HERO ABOVE THE FOLD */}
+            <section className="relative pt-12 sm:pt-16 lg:pt-20 pb-12 sm:pb-16">
               <SignalTraceBackdrop />
-              <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-                {/* Hero Editorial Copy */}
-                <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-                  <div className="space-y-4">
+              <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                {/* Editorial Copy Column */}
+                <div className="lg:col-span-6 space-y-7">
+                  <div className="space-y-5">
                     <motion.p
-                      initial={{ opacity: 0, y: 12 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.45, ease: MOTION_EASE }}
-                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-400"
+                      transition={{ duration: 0.42, ease: MOTION_EASE }}
+                      className="text-[11px] font-mono font-semibold uppercase tracking-[0.16em] text-[#B86B11] dark:text-[#E9AA4B]"
                     >
-                      <span>Browser-Native Microcontroller &amp; PCB Workbench</span>
-                      <span
-                        aria-hidden="true"
-                        className="animate-caret-blink inline-block w-[6px] h-[0.95em] bg-amber-500 shrink-0"
-                      />
+                      Browser-Native Microcontroller &amp; PCB Studio
                     </motion.p>
-                    <motion.h2
-                      initial={{ opacity: 0, y: 22 }}
+                    <motion.h1
+                      initial={{ opacity: 0, y: 18 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.6, delay: 0.06, ease: MOTION_EASE }}
-                      className="font-display font-bold tracking-tight text-zinc-950 dark:text-zinc-50 leading-[1.08] text-balance"
-                      style={{ fontSize: 'clamp(1.85rem, 3.2vw, 2.75rem)' }}
+                      transition={{ duration: 0.56, delay: 0.05, ease: MOTION_EASE }}
+                      className="font-display font-bold tracking-[-0.035em] text-[var(--sk-ink)] leading-[1.03] text-balance"
+                      style={{ fontSize: 'clamp(2.35rem, 4.4vw, 3.65rem)' }}
                     >
-                      Real breadboards, live ERC, and AVR firmware right in your browser.
-                    </motion.h2>
+                      Design, wire, and compile embedded hardware in one studio.
+                    </motion.h1>
                     <motion.p
-                      initial={{ opacity: 0, y: 16 }}
+                      initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.55, delay: 0.14, ease: MOTION_EASE }}
-                      className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-[60ch]"
+                      transition={{ duration: 0.52, delay: 0.12, ease: MOTION_EASE }}
+                      className="text-[15.5px] sm:text-base text-[var(--sk-ink-muted)] leading-[1.68] max-w-[54ch]"
                     >
-                      Sukartronics is a free, login-free browser circuit simulator and electronics engineering workbench. Wire 170-, 400-, and 830-tie solderless breadboards across {COMPONENTS_CATALOG.length.toLocaleString()}+ components, run live Electrical Rule Checks (ERC), simulate Arduino C++ firmware, and export Intel HEX files, AVRDUDE commands, and Bills of Materials (BOM).
+                      Wire 170-, 400-, and 830-tie solderless breadboards across {COMPONENTS_CATALOG.length.toLocaleString()}+ components, catch hazards with live Electrical Rule Checks, simulate Arduino C++ firmware, and export Intel HEX or BOM—free with no login.
                     </motion.p>
                   </div>
 
                   <motion.div
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.22, ease: MOTION_EASE }}
-                    className="flex flex-wrap items-center gap-5 pt-1"
+                    transition={{ duration: 0.48, delay: 0.18, ease: MOTION_EASE }}
+                    className="flex flex-wrap items-center gap-3.5"
                   >
-                    <motion.button
+                    <button
                       type="button"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.98 }}
                       onClick={onLaunchWorkbench}
-                      className="motion-btn-sheen inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-md shadow-amber-500/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="sk-btn-primary motion-btn-sheen inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>Launch Circuit Workbench</span>
                       <ArrowRight className="w-4 h-4 shrink-0" />
-                    </motion.button>
+                    </button>
                     <a
                       href="#guides"
                       onClick={(e) => {
                         e.preventDefault();
                         navigateToSubPage({ type: 'home' }, 'guides');
                       }}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+                      className="sk-btn-ghost inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0"
                     >
-                      <span>Read Electronics Guides</span>
+                      <span>Read Engineering Guides</span>
                     </a>
                   </motion.div>
 
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ duration: 0.5, delay: 0.3, ease: MOTION_EASE }}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 pt-1"
+                    transition={{ duration: 0.45, delay: 0.25, ease: MOTION_EASE }}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono text-[var(--sk-ink-subtle)]"
                   >
-                    <span>No login required</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Instant local project saves ({savedProjectsCount} stored)</span>
-                    <span aria-hidden="true">·</span>
-                    <span>JSON &amp; Intel .hex export</span>
+                    <span>No account required</span>
+                    <span aria-hidden="true" className="opacity-40">/</span>
+                    <span>{savedProjectsCount} local saves</span>
+                    <span aria-hidden="true" className="opacity-40">/</span>
+                    <span>JSON, BOM &amp; Intel .hex</span>
                   </motion.div>
                 </div>
 
-                {/* Hero Single Dominant Visual Carrier with Scroll Parallax & Registration Reticles */}
-                <div className="lg:col-span-6 flex">
-                  <HeroParallaxFrame className="w-full aspect-16/9 lg:aspect-auto lg:h-full">
+                {/* Dominant Obsidian PCB Macro Showcase */}
+                <div className="lg:col-span-6">
+                  <HeroParallaxFrame className="w-full aspect-[16/11]">
                     {!heroImgError ? (
                       <img
                         src={heroBenchImg}
                         alt="Sukartronics precision microcontroller board with gold ENIG traces and DIP ICs"
                         referrerPolicy="no-referrer"
                         onError={() => setHeroImgError(true)}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.025]"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#121722] to-[#090C11]">
-                        <Cpu className="w-10 h-10 text-amber-500 mb-3" />
+                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-[#090C11]">
+                        <Cpu className="w-10 h-10 text-[#E9AA4B] mb-3" />
                         <p className="font-display text-base font-semibold text-zinc-100">
                           Sukartronics Hardware Workbench
                         </p>
@@ -613,41 +583,41 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 </div>
               </div>
 
-              {/* Full-Width 4-Column Specification Strip below Hero Split */}
-              <div className="mt-10 pt-8 border-t border-zinc-200 dark:border-[#222936] grid grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Crisp 4-Column Hardware Specification Strip */}
+              <div className="mt-14 pt-8 border-t border-[var(--sk-border)] grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
                 {[
                   {
                     value: String(COMPONENTS_CATALOG.length),
-                    node: <KineticCountUp value={COMPONENTS_CATALOG.length} />,
-                    label: 'Components, MCUs & JEDEC DIP ICs with live custom values',
+                    node: <KineticCountUp value={COMPONENTS_CATALOG.length} suffix="+" />,
+                    label: 'Components, MCUs & DIP ICs with live custom values',
                   },
                   {
                     value: 'A* PCB',
                     node: 'A* PCB',
-                    label: 'Obstacle-avoiding orthogonal wiring layered cleanly under parts',
+                    label: 'Obstacle-avoiding orthogonal copper trace routing',
                   },
                   {
                     value: '.HEX',
-                    node: '.HEX',
-                    label: 'Dedicated C++ compiler and Intel HEX export ready for flashing',
+                    node: 'Intel .HEX',
+                    label: 'Built-in C++ compiler, AVRDUDE & Web Serial upload',
                   },
                   {
                     value: '170–830',
                     node: '170–830',
-                    label: 'Interactive solderless breadboards with live copper strip tracing',
+                    label: 'Solderless breadboard grids with live strip tracing',
                   },
                 ].map((stat, idx) => (
                   <motion.div
                     key={stat.value}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.48, delay: 0.24 + idx * 0.06, ease: MOTION_EASE }}
-                    className="space-y-1"
+                    transition={{ duration: 0.45, delay: 0.22 + idx * 0.05, ease: MOTION_EASE }}
+                    className={`space-y-1.5 ${idx > 0 ? 'lg:border-l lg:border-[var(--sk-border)] lg:pl-7' : ''}`}
                   >
-                    <p className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50 tabular-nums">
+                    <p className="font-display text-2xl sm:text-[28px] font-bold tracking-[-0.025em] text-[var(--sk-ink)] tabular-nums">
                       {stat.node}
                     </p>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    <p className="text-xs leading-relaxed text-[var(--sk-ink-muted)]">
                       {stat.label}
                     </p>
                   </motion.div>
@@ -655,67 +625,54 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
               </div>
             </section>
 
+            <KineticMarqueeStrip />
+
+            {/* LIVE INTERACTIVE EDITING SHOWCASE */}
+            <LiveEditingScrollShow onLaunchWorkbench={onLaunchWorkbench} />
+
             {/* Optional Verified Google AdSense Unit 1 */}
             {banner1 && <AdBannerSlot banner={banner1} adsenseConfig={adsenseConfig} />}
 
             <KineticWaveformDivider variant="pulse" />
 
-            {/* SECTION 2: CORE CAPABILITIES (Asymmetric Bento Grid) */}
-            <section id="capabilities" className="py-10 sm:py-14">
-              <DraftingBoxReveal accent="amber" tag="Capabilities" className="max-w-2xl mb-10">
-                <div className="space-y-2.5">
-                  <p className="text-xs font-mono font-medium text-amber-700 dark:text-amber-400">
+            {/* SECTION 2: CORE CAPABILITIES (Refined Editorial Bento) */}
+            <section id="capabilities" className="py-12 sm:py-16">
+              <DraftingBoxReveal accent="amber" className="max-w-2xl mb-12">
+                <div className="space-y-3">
+                  <p className="text-[11px] font-mono font-semibold text-[#B86B11] dark:text-[#E9AA4B]">
                     <LiveTypedText text="Platform Capabilities" />
                   </p>
-                  <ScrollTypewriterLines
-                    as="h2"
-                    text="Engineered for circuit drafting, breadboard prototyping, and firmware verification."
-                    accent="amber"
-                    className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance"
-                  />
-                  <ScrollTypewriterLines
-                    as="p"
-                    text="Build and verify embedded hardware without desktop installs: place customizable parts, snap leads onto 170/400/830-tie breadboards, catch wiring hazards with live ERC, simulate Arduino C++ code, and export production Intel HEX and BOM files."
-                    accent="amber"
-                    offsetStart="start 94%"
-                    offsetEnd="center 40%"
-                    className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                  />
+                  <h2 className="font-display text-2xl sm:text-[34px] font-bold tracking-[-0.028em] text-[var(--sk-ink)] leading-[1.12] text-balance">
+                    Engineered for circuit drafting, breadboard prototyping, and firmware verification.
+                  </h2>
+                  <p className="text-[15px] text-[var(--sk-ink-muted)] leading-relaxed">
+                    Build and verify embedded hardware without desktop installs: place customizable parts, snap leads onto 170/400/830-tie breadboards, catch wiring hazards with live ERC, simulate Arduino C++, and export Intel HEX and BOM files.
+                  </p>
                 </div>
               </DraftingBoxReveal>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Marquee Capability 01 (col-span-7) */}
-                <KineticCard
-                  delay={0}
-                  className="group lg:col-span-7 rounded-xl border border-zinc-200 dark:border-[#222936] hover:border-amber-500/50 bg-[#FAF9F6] dark:bg-[#11151D] flex flex-col"
-                >
-                  <div className="relative z-10 p-6 sm:p-7 space-y-2.5">
-                    <ScrollTypewriterLines
-                      as="h3"
-                      text={`01. ${COMPONENTS_CATALOG.length.toLocaleString()}-Part Component Catalog & Live Custom Values`}
-                      accent="amber"
-                      offsetStart="start 95%"
-                      offsetEnd="center 55%"
-                      className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50"
-                    />
-                    <ScrollTypewriterLines
-                      as="p"
-                      text="Place Arduino, ESP32, STM32, RP2040, 74HC/CD4000 logic ICs, op-amps, power MOSFETs, sensors, and passives onto the canvas. Select any placed part to edit its exact resistance, capacitance, voltage, clock frequency, or board reference designator in real time."
-                      accent="amber"
-                      offsetStart="start 96%"
-                      offsetEnd="center 46%"
-                      className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                    />
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Capability 01 */}
+                <KineticCard delay={0} className="group lg:col-span-7 rounded-2xl flex flex-col">
+                  <div className="relative z-10 p-6 sm:p-8 space-y-3">
+                    <span className="font-mono text-[11px] font-semibold tracking-wider text-[#B86B11] dark:text-[#E9AA4B]">
+                      01 / COMPONENT LIBRARY
+                    </span>
+                    <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--sk-ink)]">
+                      {COMPONENTS_CATALOG.length.toLocaleString()}-Part Catalog &amp; Live Custom Values
+                    </h3>
+                    <p className="text-sm text-[var(--sk-ink-muted)] leading-relaxed max-w-[58ch]">
+                      Place Arduino, ESP32, STM32, RP2040, 74HC/CD4000 logic ICs, op-amps, power MOSFETs, sensors, and passives onto the canvas. Edit exact resistance, capacitance, voltage, clock frequency, or designators live in the inspector.
+                    </p>
                   </div>
-                  <div className="relative z-10 mt-auto aspect-16/9 max-h-[240px] w-full border-t border-zinc-200 dark:border-[#222936] bg-[#0B0E14] overflow-hidden">
+                  <div className="relative z-10 mt-auto aspect-[16/9] max-h-[250px] w-full border-t border-[var(--sk-border)] bg-[#07090E] overflow-hidden">
                     {!icImgError ? (
                       <img
                         src={capabilityIcImg}
                         alt="Assorted electronic components, DIP integrated circuits, OLED screen, and resistors"
                         referrerPolicy="no-referrer"
                         onError={() => setIcImgError(true)}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-zinc-400 text-xs font-mono">
@@ -725,127 +682,113 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   </div>
                 </KineticCard>
 
-                {/* Capability 02 (col-span-5) */}
-                <KineticCard
-                  delay={0.07}
-                  className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-[#222936] hover:border-teal-500/50 bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6"
-                >
+                {/* Capability 02 */}
+                <KineticCard delay={0.06} className="lg:col-span-5 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
                   <div className="relative z-10 space-y-3">
-                    <ScrollTypewriterLines
-                      as="h3"
-                      text="02. Obstacle-Avoiding Wiring & Interactive Breadboards"
-                      accent="teal"
-                      offsetStart="start 95%"
-                      offsetEnd="center 55%"
-                      className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50"
-                    />
-                    <ScrollTypewriterLines
-                      as="p"
-                      text="Traces automatically route cleanly around component footprints on an under-board copper layer so wires never cut across ICs or obscure silkscreen labels. Drop components onto 170-, 400-, or 830-tie breadboards for automatic socket snapping and live copper rail highlighting."
-                      accent="teal"
-                      offsetStart="start 96%"
-                      offsetEnd="center 46%"
-                      className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                    />
+                    <span className="font-mono text-[11px] font-semibold tracking-wider text-[#0A8A68] dark:text-[#14C99A]">
+                      02 / AUTOROUTING
+                    </span>
+                    <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--sk-ink)]">
+                      Obstacle-Avoiding Wiring &amp; Breadboards
+                    </h3>
+                    <p className="text-sm text-[var(--sk-ink-muted)] leading-relaxed">
+                      Traces route cleanly around IC footprints on an under-board copper layer so wires never obscure silkscreen labels. Snap leads onto 170-, 400-, or 830-tie breadboards with live copper strip tracing.
+                    </p>
                   </div>
 
                   <div className="relative z-10">
                     <LiveRoutingGraphic />
                   </div>
 
-                  <div className="relative z-10 pt-5 border-t border-zinc-200 dark:border-[#222936] space-y-2.5 text-xs font-mono text-zinc-600 dark:text-zinc-400">
-                    <div className="flex items-center justify-between">
-                      <span>Routing algorithm</span>
-                      <span className="text-zinc-900 dark:text-zinc-200">Grid A* Orthogonal</span>
+                  <div className="relative z-10 pt-5 border-t border-[var(--sk-border)] space-y-2.5 text-xs font-mono">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--sk-ink-subtle)]">Routing</span>
+                      <span className="text-[var(--sk-ink)] font-medium">Grid A* Orthogonal</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span>Breadboard grids</span>
-                      <span className="text-zinc-900 dark:text-zinc-200">170 / 400 / 830 Tie</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--sk-ink-subtle)]">Breadboards</span>
+                      <span className="text-[var(--sk-ink)] font-medium">170 / 400 / 830 Tie</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span>Touch &amp; desktop</span>
-                      <span className="text-zinc-900 dark:text-zinc-200">Pinch Zoom + Pan</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--sk-ink-subtle)]">Navigation</span>
+                      <span className="text-[var(--sk-ink)] font-medium">Pinch Zoom + Pan</span>
                     </div>
                   </div>
                 </KineticCard>
 
-                {/* Capability 03 (col-span-5) */}
-                <KineticCard
-                  delay={0.1}
-                  className="lg:col-span-5 rounded-xl border border-zinc-200 dark:border-[#222936] hover:border-teal-500/50 bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6"
-                >
+                {/* Capability 03 */}
+                <KineticCard delay={0.09} className="lg:col-span-5 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
                   <div className="relative z-10 space-y-3">
-                    <ScrollTypewriterLines
-                      as="h3"
-                      text="03. Live C++ Simulation & Serial Monitor"
-                      accent="teal"
-                      offsetStart="start 95%"
-                      offsetEnd="center 55%"
-                      className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50"
-                    />
-                    <ScrollTypewriterLines
-                      as="p"
-                      text="Write Arduino C++ firmware alongside your schematic and watch LEDs, servos, OLED displays, 7-segment readouts, buzzers, and interactive sensors respond in real time with a live serial console."
-                      accent="teal"
-                      offsetStart="start 96%"
-                      offsetEnd="center 46%"
-                      className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                    />
+                    <span className="font-mono text-[11px] font-semibold tracking-wider text-[#0A8A68] dark:text-[#14C99A]">
+                      03 / LIVE SIMULATION
+                    </span>
+                    <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--sk-ink)]">
+                      C++ Runtime &amp; Serial Monitor
+                    </h3>
+                    <p className="text-sm text-[var(--sk-ink-muted)] leading-relaxed">
+                      Write Arduino C++ alongside your schematic and watch LEDs, servos, OLED displays, 7-segment readouts, buzzers, and interactive sensors respond in real time.
+                    </p>
                   </div>
                   <div className="relative z-10">
                     <LiveOscilloscopeGraphic />
                   </div>
-                  <div className="relative z-10 pt-5 border-t border-zinc-200 dark:border-[#222936] text-xs font-mono text-zinc-600 dark:text-zinc-400 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span>Supported syntax</span>
-                      <span className="text-zinc-900 dark:text-zinc-200">Arduino C++ / AVR</span>
+                  <div className="relative z-10 pt-5 border-t border-[var(--sk-border)] text-xs font-mono space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--sk-ink-subtle)]">Syntax</span>
+                      <span className="text-[var(--sk-ink)] font-medium">Arduino C++ / AVR</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span>Interactive inputs</span>
-                      <span className="text-zinc-900 dark:text-zinc-200">Pots, Switches, Sensors</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--sk-ink-subtle)]">Inputs</span>
+                      <span className="text-[var(--sk-ink)] font-medium">Pots, Switches, Sensors</span>
                     </div>
                   </div>
                 </KineticCard>
 
-                {/* Capability 04 (col-span-7) */}
-                <KineticCard
-                  delay={0.14}
-                  className="lg:col-span-7 rounded-xl border border-zinc-200 dark:border-[#222936] hover:border-amber-500/50 bg-[#FAF9F6] dark:bg-[#11151D] p-6 sm:p-7 flex flex-col justify-between gap-6"
-                >
+                {/* Capability 04 */}
+                <KineticCard delay={0.12} className="lg:col-span-7 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
                   <div className="relative z-10 space-y-3">
-                    <ScrollTypewriterLines
-                      as="h3"
-                      text="04. Separate Compile, Intel HEX Flashing & Local Projects"
-                      accent="amber"
-                      offsetStart="start 95%"
-                      offsetEnd="center 55%"
-                      className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50"
-                    />
-                    <ScrollTypewriterLines
-                      as="p"
-                      text="Verify syntax and inspect flash/SRAM usage with the dedicated Compile button, then download a standard Intel .hex image ready for AVRDUDE or hardware programmers. Save unlimited workspaces locally in your browser or export portable JSON backups anytime."
-                      accent="amber"
-                      offsetStart="start 96%"
-                      offsetEnd="center 46%"
-                      className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                    />
+                    <span className="font-mono text-[11px] font-semibold tracking-wider text-[#B86B11] dark:text-[#E9AA4B]">
+                      04 / HARDWARE BRIDGE
+                    </span>
+                    <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--sk-ink)]">
+                      Compile, Intel HEX Flashing &amp; Local Projects
+                    </h3>
+                    <p className="text-sm text-[var(--sk-ink-muted)] leading-relaxed max-w-[58ch]">
+                      Verify syntax and inspect Flash/SRAM usage with the dedicated Compile deck, then download a standard Intel .hex image ready for AVRDUDE or Web Serial flashing. Save unlimited workspaces locally or export portable JSON backups anytime.
+                    </p>
                   </div>
 
-                  <div className="relative z-10 pt-5 border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-zinc-600 dark:text-zinc-400">
-                      <span>Intel HEX-86</span>
-                      <span aria-hidden="true">·</span>
-                      <span>Workspace JSON Export</span>
-                      <span aria-hidden="true">·</span>
-                      <span>Local Project Library</span>
-                    </div>
+                  <div className="relative z-10 grid grid-cols-3 gap-3">
+                    {[
+                      { k: 'BINARY', v: 'Intel HEX-86' },
+                      { k: 'UPLOAD', v: 'Web Serial USB' },
+                      { k: 'EXPORT', v: 'CSV BOM & JSON' },
+                    ].map((chip) => (
+                      <div
+                        key={chip.k}
+                        className="rounded-xl border border-[var(--sk-border)] bg-[var(--sk-surface-inset)] px-4 py-3"
+                      >
+                        <div className="font-mono text-[10px] tracking-wider text-[var(--sk-ink-subtle)]">
+                          {chip.k}
+                        </div>
+                        <div className="font-display text-sm font-semibold text-[var(--sk-ink)] mt-0.5">
+                          {chip.v}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="relative z-10 pt-5 border-t border-[var(--sk-border)] flex flex-wrap items-center justify-between gap-4">
+                    <span className="text-xs font-mono text-[var(--sk-ink-subtle)]">
+                      Zero cloud lock-in · 100% browser storage
+                    </span>
                     <button
                       type="button"
                       onClick={onLaunchWorkbench}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B86B11] dark:text-[#E9AA4B] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>Try Compiler &amp; HEX Export</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </KineticCard>
@@ -854,85 +797,59 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
 
             <KineticWaveformDivider variant="square" />
 
-            {/* SECTION 3: ORIGINAL ELECTRONICS & MICROCONTROLLER LEARNING GUIDES */}
-            <section id="guides" className="py-10 sm:py-14">
-              <DraftingBoxReveal accent="teal" tag="Library" className="max-w-2xl mb-10">
-                <div className="space-y-2.5">
-                  <p className="text-xs font-mono font-medium text-teal-700 dark:text-teal-400">
-                    <LiveTypedText text="Electronics Engineering Library" caretClassName="bg-teal-400" />
+            {/* SECTION 3: ENGINEERING GUIDES */}
+            <section id="guides" className="py-12 sm:py-16">
+              <DraftingBoxReveal accent="teal" className="max-w-2xl mb-12">
+                <div className="space-y-3">
+                  <p className="text-[11px] font-mono font-semibold text-[#0A8A68] dark:text-[#14C99A]">
+                    <LiveTypedText text="Electronics Engineering Library" />
                   </p>
-                  <ScrollTypewriterLines
-                    as="h2"
-                    text="Practical circuit design guides, pinout references, and firmware walkthroughs."
-                    accent="teal"
-                    className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance"
-                  />
-                  <ScrollTypewriterLines
-                    as="p"
-                    text="Every guide combines plain-language hardware theory, real component sizing equations, and step-by-step wiring habits you can test directly inside the Sukartronics circuit canvas."
-                    accent="teal"
-                    offsetStart="start 94%"
-                    offsetEnd="center 40%"
-                    className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                  />
+                  <h2 className="font-display text-2xl sm:text-[34px] font-bold tracking-[-0.028em] text-[var(--sk-ink)] leading-[1.12] text-balance">
+                    Practical circuit design guides, pinout references, and firmware walkthroughs.
+                  </h2>
+                  <p className="text-[15px] text-[var(--sk-ink-muted)] leading-relaxed">
+                    Every guide combines plain-language hardware theory, component sizing equations, and wiring habits you can test straight inside the Sukartronics canvas.
+                  </p>
                 </div>
               </DraftingBoxReveal>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {ELECTRONICS_GUIDES.map((guide, idx) => (
                   <KineticCard
                     as="article"
                     key={guide.slug}
-                    delay={Math.min(idx * 0.05, 0.2)}
-                    className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col justify-between gap-5 hover:border-amber-500/60"
+                    delay={Math.min(idx * 0.04, 0.16)}
+                    className="rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5"
                   >
-                    <div className="relative z-10 space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400">
-                        <span className="text-amber-700 dark:text-amber-400">{guide.number}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{guide.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{guide.readingTime}</span>
+                    <div className="relative z-10 space-y-3.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--sk-ink-subtle)]">
+                        <span className="inline-flex items-center gap-2">
+                          <span className="text-[#B86B11] dark:text-[#E9AA4B] font-semibold">
+                            {guide.number}
+                          </span>
+                          <span aria-hidden="true">/</span>
+                          <span>{guide.category}</span>
+                        </span>
+                        <span className="tabular-nums">{guide.readingTime}</span>
                       </div>
-                      <h3 className="font-display text-lg font-bold text-zinc-950 dark:text-zinc-50 leading-snug">
+                      <h3 className="font-display text-[19px] font-bold tracking-[-0.015em] text-[var(--sk-ink)] leading-snug">
                         <a
                           href={`/guide/${guide.slug}`}
                           onClick={(e) => {
                             e.preventDefault();
                             navigateToSubPage({ type: 'guide', slug: guide.slug });
                           }}
-                          className="hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
+                          className="hover:text-[#B86B11] dark:hover:text-[#E9AA4B] transition-colors"
                         >
-                          <ScrollTypewriterLines
-                            as="span"
-                            text={guide.title}
-                            accent={idx % 2 === 0 ? 'amber' : 'teal'}
-                            offsetStart="start 96%"
-                            offsetEnd="center 56%"
-                            ghostOpacity={0.2}
-                          />
+                          {guide.title}
                         </a>
                       </h3>
-                      <ScrollTypewriterLines
-                        as="p"
-                        text={guide.bluf}
-                        accent={idx % 2 === 0 ? 'amber' : 'teal'}
-                        offsetStart="start 96%"
-                        offsetEnd="center 46%"
-                        className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                      />
-                      <p className="text-xs text-zinc-700 dark:text-zinc-300 pt-2 border-t border-zinc-200/80 dark:border-[#222936] leading-relaxed">
-                        <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
-                          Key takeaway:{' '}
-                        </strong>
-                        <ScrollTypewriterLines
-                          as="span"
-                          text={guide.keyTakeaway}
-                          accent="emerald"
-                          offsetStart="start 96%"
-                          offsetEnd="center 48%"
-                          ghostOpacity={0.2}
-                        />
+                      <p className="text-sm text-[var(--sk-ink-muted)] leading-relaxed">
+                        {guide.bluf}
+                      </p>
+                      <p className="text-xs text-[var(--sk-ink-muted)] pt-3 border-t border-[var(--sk-border)] leading-relaxed">
+                        <strong className="font-semibold text-[var(--sk-ink)]">Key takeaway: </strong>
+                        {guide.keyTakeaway}
                       </p>
                     </div>
 
@@ -940,7 +857,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                       <button
                         type="button"
                         onClick={() => navigateToSubPage({ type: 'guide', slug: guide.slug })}
-                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[#B86B11] dark:text-[#E9AA4B] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
                       >
                         <BookOpen className="w-3.5 h-3.5 shrink-0" />
                         <span>Read Full Guide</span>
@@ -951,9 +868,10 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                         <button
                           type="button"
                           onClick={() => onLaunchWithTemplate(guide.relatedPresetId!)}
-                          className="text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--sk-ink-muted)] hover:text-[var(--sk-ink)] transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          Open Circuit
+                          <span>Open Circuit</span>
+                          <ArrowUpRight className="w-3 h-3" />
                         </button>
                       )}
                     </div>
@@ -961,58 +879,32 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 ))}
               </div>
 
-              {/* Essential Bench Formulas Strip */}
-              <RevealStage delay={0.08} className="mt-8 rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6">
-                <div className="mb-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-                  <ScrollTypewriterLines
-                    as="h3"
-                    text="Essential Bench Formulas Reference"
-                    accent="amber"
-                    offsetStart="start 96%"
-                    offsetEnd="center 56%"
-                    className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50"
-                  />
-                  <ScrollTypewriterLines
-                    as="span"
-                    text="Standard sizing equations for breadboard and microcontroller circuits"
-                    accent="teal"
-                    offsetStart="start 96%"
-                    offsetEnd="center 56%"
-                    className="text-xs text-zinc-500 dark:text-zinc-400"
-                  />
+              {/* Essential Bench Formulas Reference Strip */}
+              <RevealStage delay={0.06} className="sk-surface mt-8 rounded-2xl p-6 sm:p-7">
+                <div className="mb-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+                  <h3 className="font-display text-base font-bold text-[var(--sk-ink)]">
+                    Essential Bench Formulas Reference
+                  </h3>
+                  <span className="text-xs text-[var(--sk-ink-subtle)] font-mono">
+                    Standard sizing equations for breadboard &amp; MCU circuits
+                  </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                   {QUICK_FORMULAS.map((item) => (
-                    <motion.div
+                    <div
                       key={item.label}
-                      whileHover={{ y: -2, transition: { duration: 0.16, ease: MOTION_EASE } }}
-                      className="rounded-lg border border-zinc-200 dark:border-[#222936] hover:border-amber-500/50 bg-white/70 dark:bg-[#0B0E13] p-4 space-y-1.5 transition-colors"
+                      className="rounded-xl border border-[var(--sk-border)] bg-[var(--sk-surface-inset)] p-4 space-y-2 transition-colors hover:border-[var(--sk-accent)]/40"
                     >
-                      <ScrollTypewriterLines
-                        as="p"
-                        text={item.label}
-                        accent="amber"
-                        offsetStart="start 96%"
-                        offsetEnd="center 56%"
-                        className="text-xs font-medium text-zinc-600 dark:text-zinc-400"
-                      />
-                      <ScrollTypewriterLines
-                        as="p"
-                        text={item.formula}
-                        accent="emerald"
-                        offsetStart="start 96%"
-                        offsetEnd="center 54%"
-                        className="font-mono text-xs sm:text-sm font-semibold text-zinc-950 dark:text-amber-300"
-                      />
-                      <ScrollTypewriterLines
-                        as="p"
-                        text={item.note}
-                        accent="teal"
-                        offsetStart="start 96%"
-                        offsetEnd="center 48%"
-                        className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug"
-                      />
-                    </motion.div>
+                      <p className="text-[11px] font-medium text-[var(--sk-ink-subtle)] uppercase tracking-wider">
+                        {item.label}
+                      </p>
+                      <p className="font-mono text-[13px] font-semibold text-[#B86B11] dark:text-[#E9AA4B]">
+                        {item.formula}
+                      </p>
+                      <p className="text-[11px] text-[var(--sk-ink-muted)] leading-snug">
+                        {item.note}
+                      </p>
+                    </div>
                   ))}
                 </div>
               </RevealStage>
@@ -1024,33 +916,25 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <KineticWaveformDivider variant="pulse" />
 
             {/* SECTION 4: INTERACTIVE COMPONENT CATALOG PREVIEW */}
-            <section id="catalog" className="py-10 sm:py-14">
-              <RevealStage className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
-                <div className="space-y-2 max-w-xl">
-                  <p className="text-xs font-mono font-medium text-amber-700 dark:text-amber-400">
+            <section id="catalog" className="py-12 sm:py-16">
+              <RevealStage className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+                <div className="space-y-3 max-w-xl">
+                  <p className="text-[11px] font-mono font-semibold text-[#B86B11] dark:text-[#E9AA4B]">
                     <LiveTypedText text="Hardware Library" />
                   </p>
-                  <ScrollTypewriterLines
-                    as="h2"
-                    text={`Explore ${COMPONENTS_CATALOG.length.toLocaleString()} ready-to-wire components and ICs.`}
-                    accent="amber"
-                    className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance"
-                  />
-                  <ScrollTypewriterLines
-                    as="p"
-                    text="Drop microcontrollers, DIP logic ICs, power MOSFETs, sensors, OLED/LCD displays, and passives onto the canvas, then edit exact ohms, farads, voltages, or custom designators directly in the inspector."
-                    accent="amber"
-                    offsetStart="start 94%"
-                    offsetEnd="center 40%"
-                    className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                  />
+                  <h2 className="font-display text-2xl sm:text-[34px] font-bold tracking-[-0.028em] text-[var(--sk-ink)] leading-[1.12] text-balance">
+                    Explore {COMPONENTS_CATALOG.length.toLocaleString()} ready-to-wire components and ICs.
+                  </h2>
+                  <p className="text-sm sm:text-[15px] text-[var(--sk-ink-muted)] leading-relaxed">
+                    Drop microcontrollers, DIP logic ICs, power MOSFETs, sensors, OLED displays, and passives onto the canvas, then edit exact values live.
+                  </p>
                 </div>
 
-                {/* Interactive Category Filter Buttons with shared sliding layoutId indicator */}
+                {/* Segmented Filter Control */}
                 <div
                   role="tablist"
                   aria-label="Filter component preview by category"
-                  className="max-w-full flex flex-nowrap items-center gap-1 p-1 rounded-lg bg-zinc-200/70 dark:bg-[#11151D] border border-zinc-200 dark:border-[#222936] h-scroll-bar"
+                  className="max-w-full flex flex-nowrap items-center gap-1 p-1 rounded-xl bg-[var(--sk-surface-inset)] border border-[var(--sk-border)] h-scroll-bar"
                 >
                   {CATALOG_TABS.map((tab) => {
                     const active = activeCatalogTab === tab.id;
@@ -1061,17 +945,17 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                         role="tab"
                         aria-selected={active}
                         onClick={() => setActiveCatalogTab(tab.id)}
-                        className={`relative px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`relative px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           active
-                            ? 'text-zinc-950 dark:text-amber-300 font-semibold'
-                            : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                            ? 'text-[var(--sk-ink)] font-semibold'
+                            : 'text-[var(--sk-ink-muted)] hover:text-[var(--sk-ink)]'
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId="catalog-active-pill"
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="absolute inset-0 rounded-md bg-white dark:bg-[#1D2432] shadow-xs"
+                            className="absolute inset-0 rounded-lg bg-[var(--sk-surface)] border border-[var(--sk-border-strong)] shadow-xs"
                           />
                         )}
                         <span className="relative z-10">{tab.label}</span>
@@ -1086,8 +970,8 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   key={activeCatalogTab}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: MOTION_EASE }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: MOTION_EASE }}
                   className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
                 >
                   {previewParts.map((part, idx) => (
@@ -1095,47 +979,33 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                       key={part.type}
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.28, delay: idx * 0.03, ease: MOTION_EASE }}
-                      whileHover={{ y: -3, transition: { duration: 0.16, ease: MOTION_EASE } }}
-                      className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-5 flex flex-col justify-between gap-4 hover:border-amber-500/60 transition-colors"
+                      transition={{ duration: 0.26, delay: idx * 0.025, ease: MOTION_EASE }}
+                      className="sk-card-interactive rounded-2xl p-5 flex flex-col justify-between gap-4 hover:-translate-y-0.5"
                     >
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                          <span className="text-amber-700 dark:text-amber-400">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[var(--sk-ink-subtle)]">
+                          <span className="text-[#B86B11] dark:text-[#E9AA4B] font-semibold truncate">
                             {part.partNumber || part.shortName}
                           </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{part.packageCode || `${part.pins.length}P`}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">{part.pins.length} pins</span>
+                          <span className="shrink-0 tabular-nums px-1.5 py-0.5 rounded bg-[var(--sk-surface-inset)] border border-[var(--sk-border)]">
+                            {part.pins.length}P
+                          </span>
                         </div>
-                        <ScrollTypewriterLines
-                          as="h3"
-                          text={part.name}
-                          accent={idx % 2 === 0 ? 'amber' : 'teal'}
-                          offsetStart="start 96%"
-                          offsetEnd="center 58%"
-                          ghostOpacity={0.22}
-                          className="font-display text-sm font-bold text-zinc-950 dark:text-zinc-50"
-                        />
-                        <ScrollTypewriterLines
-                          as="p"
-                          text={part.description}
-                          accent={idx % 2 === 0 ? 'amber' : 'teal'}
-                          offsetStart="start 96%"
-                          offsetEnd="center 50%"
-                          ghostOpacity={0.2}
-                          className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed"
-                        />
+                        <h3 className="font-display text-[15px] font-bold text-[var(--sk-ink)] leading-snug">
+                          {part.name}
+                        </h3>
+                        <p className="text-xs text-[var(--sk-ink-muted)] line-clamp-2 leading-relaxed">
+                          {part.description}
+                        </p>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => onLaunchWithComponent(part.type)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center justify-between w-full pt-3 border-t border-[var(--sk-border)] text-xs font-semibold text-[var(--sk-ink)] hover:text-[#B86B11] dark:hover:text-[#E9AA4B] transition-colors cursor-pointer"
                       >
                         <span>Place in Workbench</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
                     </motion.div>
                   ))}
@@ -1146,31 +1016,23 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <KineticWaveformDivider variant="square" />
 
             {/* SECTION 5: STARTER CIRCUIT TEMPLATES */}
-            <section id="templates" className="py-10 sm:py-14">
-              <RevealStage className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                <div className="space-y-2 max-w-xl">
-                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+            <section id="templates" className="py-12 sm:py-16">
+              <RevealStage className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div className="space-y-3 max-w-xl">
+                  <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#B86B11] dark:text-[#E9AA4B]">
                     Starter Schematics
                   </p>
-                  <ScrollTypewriterLines
-                    as="h2"
-                    text="Open a pre-wired template and run the simulation immediately."
-                    accent="amber"
-                    className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance"
-                  />
-                  <ScrollTypewriterLines
-                    as="p"
-                    text="Every starter template loads verified net wiring, realistic passive values, and matching Arduino C++ telemetry—ready to simulate, tweak live component parameters, or inspect with ERC in one click."
-                    accent="amber"
-                    offsetStart="start 94%"
-                    offsetEnd="center 40%"
-                    className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                  />
+                  <h2 className="font-display text-2xl sm:text-[34px] font-bold tracking-[-0.028em] text-[var(--sk-ink)] leading-[1.12] text-balance">
+                    Open a pre-wired template and simulate immediately.
+                  </h2>
+                  <p className="text-sm sm:text-[15px] text-[var(--sk-ink-muted)] leading-relaxed">
+                    Verified net wiring, realistic passive values, and matching Arduino C++ sketches ready to inspect with ERC in one click.
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={onLaunchWorkbench}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="sk-btn-ghost inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Start Blank Project</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1181,45 +1043,30 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                 {FEATURED_STARTER_CIRCUITS.map((preset, idx) => (
                   <KineticCard
                     key={preset.id}
-                    delay={idx * 0.06}
-                    className="rounded-xl border border-zinc-200 dark:border-[#222936] hover:border-amber-500/50 bg-[#FAF9F6] dark:bg-[#11151D] p-6 flex flex-col justify-between gap-5"
+                    delay={idx * 0.05}
+                    className="rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
                   >
-                    <div className="relative z-10 space-y-2">
-                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
-                        {preset.categoryLabel && (
-                          <>
-                            <span className="text-amber-700 dark:text-amber-400">
-                              {preset.categoryLabel}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                          </>
-                        )}
-                        <span>{preset.config.components.length} parts</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{preset.config.wires.length} traces</span>
+                    <div className="relative z-10 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--sk-ink-subtle)] tabular-nums">
+                        <span className="text-[#0A8A68] dark:text-[#14C99A] font-semibold">
+                          {preset.categoryLabel || 'Starter'}
+                        </span>
+                        <span>
+                          {preset.config.components.length} parts · {preset.config.wires.length} traces
+                        </span>
                       </div>
-                      <ScrollTypewriterLines
-                        as="h3"
-                        text={preset.name}
-                        accent={idx % 2 === 0 ? 'amber' : 'teal'}
-                        offsetStart="start 96%"
-                        offsetEnd="center 55%"
-                        className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50"
-                      />
-                      <ScrollTypewriterLines
-                        as="p"
-                        text={preset.summary}
-                        accent={idx % 2 === 0 ? 'amber' : 'teal'}
-                        offsetStart="start 96%"
-                        offsetEnd="center 46%"
-                        className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                      />
+                      <h3 className="font-display text-lg font-bold tracking-[-0.015em] text-[var(--sk-ink)]">
+                        {preset.name}
+                      </h3>
+                      <p className="text-sm text-[var(--sk-ink-muted)] leading-relaxed">
+                        {preset.summary}
+                      </p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => onLaunchWithTemplate(preset.id)}
-                      className="motion-btn-sheen relative z-10 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-zinc-900 dark:bg-[#1C2432] hover:bg-amber-500 hover:text-zinc-950 text-zinc-100 transition-colors whitespace-nowrap cursor-pointer"
+                      className="sk-btn-ghost relative z-10 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold hover:bg-[#E9AA4B] hover:border-[#E9AA4B] hover:text-[#0B0D12] dark:hover:bg-[#E9AA4B] dark:hover:border-[#E9AA4B] dark:hover:text-[#0B0D12] transition-colors whitespace-nowrap cursor-pointer"
                     >
                       <span>Open Starter Circuit</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -1232,26 +1079,18 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <KineticWaveformDivider variant="pulse" />
 
             {/* SECTION 5B: SIMULATOR COMPARISON MATRIX */}
-            <section id="compare" className="py-10 sm:py-14">
-              <RevealStage className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                <div className="space-y-2 max-w-2xl">
-                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+            <section id="compare" className="py-12 sm:py-16">
+              <RevealStage className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                <div className="space-y-3 max-w-2xl">
+                  <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#0A8A68] dark:text-[#14C99A]">
                     How Sukartronics Compares
                   </p>
-                  <ScrollTypewriterLines
-                    as="h2"
-                    text="Built for instant, login-free breadboard prototyping and hardware export."
-                    accent="teal"
-                    className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance"
-                  />
-                  <ScrollTypewriterLines
-                    as="p"
-                    text="A factual look at how Sukartronics compares with Tinkercad Circuits, Wokwi, and Falstad across breadboards, live ERC checks, firmware output, and browser privacy."
-                    accent="teal"
-                    offsetStart="start 94%"
-                    offsetEnd="center 40%"
-                    className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                  />
+                  <h2 className="font-display text-2xl sm:text-[34px] font-bold tracking-[-0.028em] text-[var(--sk-ink)] leading-[1.12] text-balance">
+                    Built for instant, login-free breadboard prototyping and hardware export.
+                  </h2>
+                  <p className="text-sm sm:text-[15px] text-[var(--sk-ink-muted)] leading-relaxed">
+                    A factual comparison against Tinkercad Circuits, Wokwi, and Falstad across breadboards, live ERC checks, firmware output, and privacy.
+                  </p>
                 </div>
                 <a
                   href="/compare"
@@ -1259,65 +1098,50 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                     e.preventDefault();
                     navigateToSubPage({ type: 'compare' });
                   }}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B86B11] dark:text-[#E9AA4B] hover:underline underline-offset-4 whitespace-nowrap shrink-0"
                 >
                   <span>Full Comparison</span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
               </RevealStage>
 
-              <RevealStage delay={0.06}>
+              <RevealStage delay={0.05}>
                 <SimulatorComparisonTable />
               </RevealStage>
             </section>
 
             {/* SECTION 6: FREQUENTLY ASKED QUESTIONS */}
-            <section id="faq" className="py-12 sm:py-16 border-t border-zinc-200 dark:border-[#222936]">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            <section id="faq" className="py-14 sm:py-18 border-t border-[var(--sk-border)]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
                 <RevealStage className="lg:col-span-4 space-y-3">
-                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                  <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#B86B11] dark:text-[#E9AA4B]">
                     Questions &amp; Answers
                   </p>
-                  <ScrollTypewriterLines
-                    as="h2"
-                    text="Frequently asked questions about Sukartronics."
-                    accent="amber"
-                    className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 text-balance"
-                  />
-                  <ScrollTypewriterLines
-                    as="p"
-                    text="Answers covering browser storage, component customization, breadboard simulation, Intel HEX firmware output, and visitor privacy."
-                    accent="amber"
-                    offsetStart="start 94%"
-                    offsetEnd="center 40%"
-                    className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed"
-                  />
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-[var(--sk-ink)] leading-[1.15] text-balance">
+                    Frequently asked questions.
+                  </h2>
+                  <p className="text-sm text-[var(--sk-ink-muted)] leading-relaxed">
+                    Answers covering browser storage, component customization, breadboard simulation, Intel HEX firmware output, and visitor privacy.
+                  </p>
                 </RevealStage>
 
-                <RevealStage delay={0.06} className="lg:col-span-8 divide-y divide-zinc-200 dark:divide-[#222936] rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D]">
+                <RevealStage delay={0.05} className="sk-surface lg:col-span-8 divide-y divide-[var(--sk-border)] rounded-2xl overflow-hidden">
                   {SUKARTRONICS_FAQS.map((faq, idx) => {
                     const isOpen = Boolean(openFaqIndices[idx]);
                     return (
-                      <div key={faq.question} className="p-5 sm:p-6">
+                      <div key={faq.question} className="px-6 py-5 transition-colors hover:bg-[var(--sk-surface-inset)]/50">
                         <button
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => toggleFaq(idx)}
                           className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
                         >
-                          <span className="font-display text-sm sm:text-base font-semibold text-zinc-950 dark:text-zinc-50">
-                            <ScrollTypewriterLines
-                              as="span"
-                              text={faq.question}
-                              accent={idx % 2 === 0 ? 'amber' : 'teal'}
-                              offsetStart="start 96%"
-                              offsetEnd="center 56%"
-                              ghostOpacity={0.22}
-                            />
+                          <span className="font-display text-[15.5px] font-semibold text-[var(--sk-ink)]">
+                            {faq.question}
                           </span>
                           <ChevronDown
-                            className={`w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-200 ${
-                              isOpen ? 'rotate-180 text-amber-600 dark:text-amber-400' : ''
+                            className={`w-4 h-4 text-[var(--sk-ink-subtle)] shrink-0 transition-transform duration-200 ${
+                              isOpen ? 'rotate-180 text-[#B86B11] dark:text-[#E9AA4B]' : ''
                             }`}
                           />
                         </button>
@@ -1325,12 +1149,13 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                           {isOpen && (
                             <motion.div
                               key="answer"
-                              initial={{ opacity: 0, y: -6 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: -6 }}
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
                               transition={{ duration: 0.22, ease: MOTION_EASE }}
+                              className="overflow-hidden"
                             >
-                              <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                              <p className="pt-3 text-sm text-[var(--sk-ink-muted)] leading-relaxed">
                                 {faq.answer}
                               </p>
                             </motion.div>
@@ -1349,166 +1174,98 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
         )}
       </main>
 
-      {/* PUBLISHER-COMPLIANT QUIET FOOTER WITH FULL LEGAL & NAVIGATION LINKS */}
+      {/* EDITORIAL FOOTER */}
       <footer
-        className={`mt-8 border-t border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#0E1218] ${
+        className={`mt-10 border-t border-[var(--sk-border)] bg-[var(--sk-bg-subtle)] ${
           !cookieNoticeDismissed ? 'pb-20 sm:pb-16' : 'pb-[env(safe-area-inset-bottom)]'
         }`}
       >
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-10 space-y-8">
+        <div className="max-w-[1220px] mx-auto px-5 sm:px-8 py-12 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            <div className="md:col-span-5 space-y-3">
-              <span className="font-display font-bold text-base text-zinc-950 dark:text-zinc-50">
-                Sukartronics
-              </span>
-              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-sm">
+            <div className="md:col-span-5 space-y-3.5">
+              <div className="inline-flex items-center gap-2 font-display font-bold text-base text-[var(--sk-ink)]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="1.5" y="1.5" width="21" height="21" rx="6" className="fill-[#111318] stroke-[#E9AA4B]/70" strokeWidth="1.5" />
+                  <path d="M6.5 16.5V11L11 6.5H17.5" stroke="#E9AA4B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M11.5 17.5H17.5V12.5" stroke="#14C99A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>Sukartronics</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[var(--sk-ink-muted)] leading-relaxed max-w-sm">
                 Free browser-based microcontroller simulator, interactive solderless breadboard workspace, and electronics engineering reference library.
               </p>
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={onOpenSupportModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-[#273040] bg-white dark:bg-[#131822] text-zinc-800 dark:text-zinc-200 hover:border-amber-500/70 transition-colors cursor-pointer whitespace-nowrap"
+                  className="sk-btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   <span>Feedback &amp; Support</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-amber-500" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#B86B11] dark:text-[#E9AA4B]" />
                 </button>
               </div>
             </div>
 
-            <div className="md:col-span-3 space-y-2.5 text-xs sm:text-sm">
-              <p className="font-display font-semibold text-zinc-900 dark:text-zinc-100">
-                Resources
-              </p>
-              <ul className="space-y-2 text-zinc-600 dark:text-zinc-400">
+            <div className="md:col-span-3 space-y-3 text-xs sm:text-sm">
+              <p className="font-display font-semibold text-[var(--sk-ink)]">Resources</p>
+              <ul className="space-y-2 text-[var(--sk-ink-muted)]">
                 <li>
-                  <a
-                    href="#guides"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'home' }, 'guides');
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="#guides" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'home' }, 'guides'); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     Electronics Guides
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="#catalog"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'home' }, 'catalog');
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="#catalog" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'home' }, 'catalog'); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     Component Catalog
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="#templates"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'home' }, 'templates');
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="#templates" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'home' }, 'templates'); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     Starter Templates
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="/compare"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'compare' });
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="/compare" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'compare' }); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     Compare Simulators
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="#faq"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'home' }, 'faq');
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="#faq" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'home' }, 'faq'); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     FAQ
                   </a>
                 </li>
               </ul>
             </div>
 
-            <div className="md:col-span-4 space-y-2.5 text-xs sm:text-sm">
-              <p className="font-display font-semibold text-zinc-900 dark:text-zinc-100">
-                Company &amp; Policies
-              </p>
-              <ul className="space-y-2 text-zinc-600 dark:text-zinc-400">
+            <div className="md:col-span-4 space-y-3 text-xs sm:text-sm">
+              <p className="font-display font-semibold text-[var(--sk-ink)]">Company &amp; Policies</p>
+              <ul className="space-y-2 text-[var(--sk-ink-muted)]">
                 <li>
-                  <a
-                    href="/about"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'about' });
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="/about" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'about' }); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     About Us
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="/privacy-policy"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'privacy' });
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'privacy' }); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     Privacy Policy
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="/terms"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'terms' });
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="/terms" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'terms' }); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     Terms of Service &amp; Disclaimer
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="/contact"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigateToSubPage({ type: 'contact' });
-                    }}
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="/contact" onClick={(e) => { e.preventDefault(); navigateToSubPage({ type: 'contact' }); }} className="hover:text-[var(--sk-ink)] transition-colors">
                     Contact Us
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="/sitemap.xml"
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <a href="/sitemap.xml" className="hover:text-[var(--sk-ink)] transition-colors">
                     Sitemap
                   </a>
-                  <span className="mx-2 opacity-50" aria-hidden="true">·</span>
-                  <a
-                    href="/llms.txt"
-                    className="hover:text-zinc-950 dark:hover:text-amber-300 transition-colors"
-                  >
+                  <span className="mx-2 opacity-40" aria-hidden="true">·</span>
+                  <a href="/llms.txt" className="hover:text-[var(--sk-ink)] transition-colors">
                     llms.txt
                   </a>
                 </li>
@@ -1516,29 +1273,29 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             </div>
           </div>
 
-          <div className="pt-6 border-t border-zinc-200 dark:border-[#222936] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+          <div className="pt-6 border-t border-[var(--sk-border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--sk-ink-subtle)]">
             <p>© {new Date().getFullYear()} Sukartronics. All rights reserved.</p>
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-zinc-300 dark:border-[#273040] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1B222E] transition-colors cursor-pointer"
+              className="sk-btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs cursor-pointer"
             >
-              {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+              {isDark ? <Sun className="w-3.5 h-3.5 text-[#E9AA4B]" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{isDark ? 'Drafting Light Mode' : 'Obsidian Dark Mode'}</span>
             </button>
           </div>
         </div>
       </footer>
 
-      {/* COMPACT COOKIE & ADVERTISING TRANSPARENCY NOTICE */}
+      {/* COMPACT FROSTED COOKIE NOTICE */}
       {!cookieNoticeDismissed && (
         <div
           role="region"
           aria-label="Cookie and advertising notice"
-          className="fixed bottom-0 inset-x-0 z-40 border-t border-zinc-200 dark:border-[#242C3B] bg-[#FAF9F6]/98 dark:bg-[#0E1218]/98 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]"
+          className="sk-header fixed bottom-0 inset-x-0 z-40 border-t border-[var(--sk-border-strong)] border-b-0 pb-[env(safe-area-inset-bottom)]"
         >
-          <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-xs text-zinc-600 dark:text-zinc-300">
+          <div className="max-w-[1220px] mx-auto px-5 sm:px-8 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 text-xs text-[var(--sk-ink-muted)]">
             <p className="leading-snug">
               Sukartronics stores your circuits locally in your browser and uses Google AdSense cookies to serve ads.{' '}
               <a
@@ -1547,7 +1304,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   e.preventDefault();
                   navigateToSubPage({ type: 'privacy' });
                 }}
-                className="font-medium text-amber-700 dark:text-amber-400 underline underline-offset-2"
+                className="font-semibold text-[#B86B11] dark:text-[#E9AA4B] underline underline-offset-2"
               >
                 Privacy Policy
               </a>
@@ -1555,7 +1312,7 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             <button
               type="button"
               onClick={handleDismissCookieNotice}
-              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-zinc-900 dark:bg-amber-500 text-zinc-100 dark:text-zinc-950 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+              className="sk-btn-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               Accept
             </button>

@@ -66,27 +66,27 @@ export const FeedbackSupportModal: React.FC<FeedbackSupportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="sukartronics-support-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[86dvh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#12161F] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
+        className="sk-surface-elevated w-full max-w-lg max-h-[86dvh] flex flex-col rounded-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Pinned Header */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-3 shrink-0 bg-[#FAF9F6] dark:bg-[#12161F]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <MessageSquareHeart className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+        <div className="px-5 sm:px-6 py-4 border-b border-[var(--sk-border)] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#E9AA4B]/14 border border-[#E9AA4B]/30 flex items-center justify-center shrink-0">
+              <MessageSquareHeart className="w-4 h-4 text-[#B86B11] dark:text-[#E9AA4B]" />
             </div>
             <div className="min-w-0">
               <h2
                 id="sukartronics-support-title"
-                className="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50"
+                className="font-display text-base sm:text-lg font-bold tracking-tight text-[var(--sk-ink)]"
               >
                 Feedback &amp; Support
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+              <p className="text-xs text-[var(--sk-ink-muted)] truncate">
                 Sukartronics Circuit Simulator &amp; Hardware Workbench
               </p>
             </div>
@@ -96,7 +96,7 @@ export const FeedbackSupportModal: React.FC<FeedbackSupportModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close Feedback and Support modal"
-            className="p-2 rounded-lg text-zinc-600 dark:text-zinc-300 bg-zinc-200/50 dark:bg-[#1B2230] hover:bg-zinc-200 dark:hover:bg-[#252E40] hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-lg text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

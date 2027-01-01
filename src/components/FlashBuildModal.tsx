@@ -172,34 +172,34 @@ export const FlashBuildModal: React.FC<FlashBuildModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           onClick={() => {
             if (!flashing) onClose();
           }}
         >
           <motion.div
             key="flash-build-dialog"
-            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.75 }}
-            className="w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#11151E] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.72 }}
+            className="sk-surface-elevated w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-teal-500/15 border border-teal-500/35 flex items-center justify-center shrink-0">
-              <Cpu className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+        <div className="px-5 py-4 border-b border-[var(--sk-border)] flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#14C99A]/14 border border-[#14C99A]/30 flex items-center justify-center shrink-0">
+              <Cpu className="w-4 h-4 text-[#0A8A68] dark:text-[#14C99A]" />
             </div>
             <div className="min-w-0">
               <h2
                 id="flash-build-modal-title"
-                className="font-display text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50"
+                className="font-display text-base sm:text-lg font-bold tracking-tight text-[var(--sk-ink)]"
               >
                 Flash &amp; Build · Hardware Bridge
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+              <p className="text-xs text-[var(--sk-ink-muted)] truncate">
                 {projectName} · Intel HEX, AVRDUDE CLI, Web Serial &amp; Bill of Materials
               </p>
             </div>
@@ -210,7 +210,7 @@ export const FlashBuildModal: React.FC<FlashBuildModalProps> = ({
             disabled={flashing}
             onClick={onClose}
             aria-label="Close Flash and Build modal"
-            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1D2432] hover:text-zinc-900 dark:hover:text-zinc-100 disabled:opacity-40 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-lg text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] disabled:opacity-40 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -220,7 +220,7 @@ export const FlashBuildModal: React.FC<FlashBuildModalProps> = ({
         <div
           role="tablist"
           aria-label="Hardware export tools"
-          className="px-5 pt-2.5 bg-[#F4F3EF] dark:bg-[#0D1017] border-b border-zinc-200 dark:border-[#222936] flex items-center gap-1 overflow-x-auto shrink-0"
+          className="px-5 pt-2.5 bg-[var(--sk-bg-subtle)] border-b border-[var(--sk-border)] flex items-center gap-1 overflow-x-auto shrink-0"
         >
           {(
             [

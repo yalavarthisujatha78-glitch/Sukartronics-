@@ -126,28 +126,28 @@ export const ProjectsModal: React.FC<ProjectsModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
             key="projects-modal-dialog"
-            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.75 }}
-            className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#12161F] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.72 }}
+            className="sk-surface-elevated w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[var(--sk-border)] flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h2
               id="sukartronics-projects-title"
-              className="font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50"
+              className="font-display text-lg font-bold tracking-tight text-[var(--sk-ink)]"
             >
               Sukartronics Projects
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+            <p className="text-xs text-[var(--sk-ink-muted)] mt-0.5 truncate">
               Create, save, and organize your circuits locally in this browser, or launch a starter lab.
             </p>
           </div>
@@ -155,7 +155,7 @@ export const ProjectsModal: React.FC<ProjectsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close projects modal"
-            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1D2432] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-lg text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

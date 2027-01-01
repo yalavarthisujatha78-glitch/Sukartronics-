@@ -682,18 +682,18 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
   return (
     <section
       aria-label="Circuit Drag-and-Drop Workspace"
-      className="relative flex-1 min-h-0 h-full overflow-hidden bg-[#F1EFE9] dark:bg-[#0D1117] flex flex-col"
+      className="relative flex-1 min-h-0 h-full overflow-hidden bg-[var(--sk-bg-subtle)] flex flex-col"
     >
-      {/* Top Instrument Simulation & Canvas Controls Bar (Single-line sideways slide) */}
-      <div className="shrink-0 z-20 h-scroll-bar px-3 py-2 bg-[#FAF9F6]/95 dark:bg-[#11151D]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-[#222936]">
-        <div className="flex flex-nowrap items-center justify-between gap-3 w-max min-w-full">
+      {/* Top Instrument Simulation & Canvas Controls Bar */}
+      <div className="shrink-0 z-20 px-3 py-2 bg-[var(--sk-surface)]/95 backdrop-blur-md border-b border-[var(--sk-border)]">
+        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
           {/* Left: Simulation Playback Deck */}
           <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
             {!snapshot.running ? (
               <button
                 type="button"
                 onClick={onStartSim}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="sk-btn-signal motion-btn-sheen inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                 <span>Run Simulation</span>
@@ -704,7 +704,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   type="button"
                   onClick={onRestartSim}
                   title="Restart Simulation"
-                  className="p-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white transition-colors shrink-0 cursor-pointer"
+                  className="sk-btn-signal p-1.5 rounded-lg shrink-0 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -712,7 +712,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   type="button"
                   onClick={snapshot.paused ? onResumeSim : onPauseSim}
                   title={snapshot.paused ? 'Resume Simulation' : 'Pause Simulation'}
-                  className="p-1.5 rounded-lg bg-zinc-200 dark:bg-[#1F2633] hover:bg-zinc-300 dark:hover:bg-[#2A3344] text-zinc-800 dark:text-zinc-100 transition-colors shrink-0 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-[var(--sk-surface-inset)] border border-[var(--sk-border-strong)] hover:border-[#E9AA4B]/50 text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
                 >
                   {snapshot.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                 </button>
@@ -729,10 +729,10 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
             )}
 
             {/* Recessed Chronograph Timer Readout */}
-            <div className="ml-1 flex items-center gap-2 text-xs font-mono tabular-nums text-zinc-800 dark:text-amber-300 px-2.5 py-1 rounded-md bg-white dark:bg-[#090C11] border border-zinc-200 dark:border-[#242C3B] whitespace-nowrap shrink-0">
+            <div className="ml-1 flex items-center gap-2 text-xs font-mono tabular-nums text-[#B86B11] dark:text-[#E9AA4B] px-2.5 py-1 rounded-lg bg-[var(--sk-surface-inset)] border border-[var(--sk-border)] whitespace-nowrap shrink-0">
               <span>{formatSimTime(snapshot.elapsedMs)}</span>
-              <span aria-hidden="true" className="text-zinc-400 dark:text-zinc-600">·</span>
-              <span className="font-sans text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+              <span aria-hidden="true" className="opacity-35">·</span>
+              <span className={`font-sans text-[11px] font-medium ${snapshot.running && !snapshot.paused ? 'text-[#0A8A68] dark:text-[#14C99A]' : 'text-[var(--sk-ink-muted)]'}`}>
                 {snapshot.running ? (snapshot.paused ? 'Paused' : 'Live') : 'Ready'}
               </span>
             </div>
@@ -741,7 +741,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
               type="button"
               onClick={onToggleAudio}
               title={audioEnabled ? 'Mute Piezo Audio' : 'Unmute Piezo Audio'}
-              className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors shrink-0 cursor-pointer"
+              className="p-1.5 rounded-lg text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
             >
               {audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
             </button>
@@ -783,9 +783,9 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
 
           {/* Right: Wire Color Selector + Canvas Precision Controls */}
           <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0A0D13] border border-zinc-200 dark:border-[#242C3B] shrink-0">
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 mr-1 whitespace-nowrap">Trace</span>
-              {WIRE_COLORS.slice(0, 7).map((wc) => (
+            <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--sk-surface-inset)] border border-[var(--sk-border)] shrink-0">
+              <span className="hidden xl:inline text-[10.5px] text-[var(--sk-ink-subtle)] mr-0.5 whitespace-nowrap">Trace</span>
+              {WIRE_COLORS.slice(0, 6).map((wc) => (
                 <button
                   key={wc.value}
                   type="button"
@@ -794,9 +794,9 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                     onChangeWireColor(wc.value);
                     if (selectedWireId) onUpdateWireColor(selectedWireId, wc.value);
                   }}
-                  className={`w-4 h-4 rounded-full transition-transform shrink-0 cursor-pointer ${
+                  className={`w-3.5 h-3.5 rounded-full transition-transform shrink-0 cursor-pointer ${
                     activeWireColor === wc.value
-                      ? 'ring-2 ring-amber-500 ring-offset-1 dark:ring-offset-[#0A0D13] scale-110'
+                      ? 'ring-2 ring-[#E9AA4B] ring-offset-1 ring-offset-[var(--sk-surface-inset)] scale-110'
                       : 'hover:scale-110'
                   }`}
                   style={{ backgroundColor: wc.value }}
@@ -810,7 +810,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                 onClick={onUndo}
                 disabled={!canUndo}
                 title="Undo"
-                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
+                className="p-1.5 rounded-md text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] disabled:opacity-30 transition-colors shrink-0 cursor-pointer"
               >
                 <Undo2 className="w-3.5 h-3.5" />
               </button>
@@ -819,27 +819,27 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                 onClick={onRedo}
                 disabled={!canRedo}
                 title="Redo"
-                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] disabled:opacity-35 transition-colors shrink-0 cursor-pointer"
+                className="p-1.5 rounded-md text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] disabled:opacity-30 transition-colors shrink-0 cursor-pointer"
               >
                 <Redo2 className="w-3.5 h-3.5" />
               </button>
-              <div className="w-px h-4 bg-zinc-300 dark:bg-[#273040] mx-1 shrink-0" />
+              <div className="w-px h-4 bg-[var(--sk-border)] mx-0.5 shrink-0" />
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.45, +(z - 0.12).toFixed(2)))}
                 title="Zoom Out"
-                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors shrink-0 cursor-pointer"
+                className="p-1.5 rounded-md text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[11px] font-mono tabular-nums text-zinc-600 dark:text-zinc-400 w-10 text-center shrink-0">
+              <span className="text-[10.5px] font-mono tabular-nums text-[var(--sk-ink-muted)] w-9 text-center shrink-0">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(2, +(z + 0.12).toFixed(2)))}
                 title="Zoom In"
-                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors shrink-0 cursor-pointer"
+                className="p-1.5 rounded-md text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -847,7 +847,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                 type="button"
                 onClick={handleFitView}
                 title="Fit Circuit to View"
-                className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533] transition-colors shrink-0 cursor-pointer"
+                className="p-1.5 rounded-md text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
@@ -857,8 +857,8 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                 title="Toggle Precision PCB Grid (G)"
                 className={`p-1.5 rounded-md transition-colors shrink-0 cursor-pointer ${
                   showGrid
-                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#1E2533]'
+                    ? 'bg-[#E9AA4B]/15 text-[#B86B11] dark:text-[#E9AA4B]'
+                    : 'text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)]'
                 }`}
               >
                 <Grid className="w-3.5 h-3.5" />
@@ -974,48 +974,48 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
               onPointerDown={(e) => e.stopPropagation()}
               className="absolute inset-0 z-20 flex items-center justify-center p-4 pointer-events-none"
             >
-              <div className="pointer-events-auto w-full max-w-xl max-h-full overflow-y-auto rounded-2xl border border-zinc-300 dark:border-[#2A3346] bg-[#FAF9F6]/96 dark:bg-[#10151F]/96 backdrop-blur-md shadow-2xl">
-                <div className="px-5 py-3 border-b border-zinc-200 dark:border-[#222936] flex items-start justify-between gap-3">
+              <div className="sk-surface-elevated pointer-events-auto w-full max-w-xl max-h-full overflow-y-auto rounded-2xl backdrop-blur-xl">
+                <div className="px-5 py-3.5 border-b border-[var(--sk-border)] flex items-start justify-between gap-3">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <Zap className="w-4 h-4 text-amber-500 shrink-0" />
-                      <h3 className="font-display text-sm font-bold text-zinc-950 dark:text-zinc-50">
+                      <Zap className="w-4 h-4 text-[#E9AA4B] shrink-0" />
+                      <h3 className="font-display text-sm font-bold text-[var(--sk-ink)]">
                         Quick-Start: Load a Working Circuit in 1 Click
                       </h3>
                     </div>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                      Or drag components from the left catalog onto the empty breadboard.
+                    <p className="text-xs text-[var(--sk-ink-muted)]">
+                      Or drag components from the left catalog onto the breadboard.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setQuickStartDismissed(true)}
                     aria-label="Dismiss quick-start banner"
-                    className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#1E2636] hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+                    className="p-1.5 rounded-lg text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {FEATURED_STARTER_CIRCUITS.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => onLoadStarterCircuit(preset.id)}
-                      className="text-left p-3 rounded-xl border border-zinc-200 dark:border-[#242D3E] bg-white dark:bg-[#0B0F16] hover:border-amber-500/75 transition-colors cursor-pointer space-y-1"
+                      className="text-left p-3.5 rounded-xl border border-[var(--sk-border)] bg-[var(--sk-surface)] hover:border-[#E9AA4B]/60 hover:bg-[var(--sk-surface-inset)] transition-all cursor-pointer space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display text-xs font-bold text-zinc-950 dark:text-zinc-50 truncate">
+                        <span className="font-display text-xs font-bold text-[var(--sk-ink)] truncate">
                           {preset.shortTitle || preset.name}
                         </span>
                         {preset.categoryLabel && (
-                          <span className="font-mono text-[10px] text-amber-700 dark:text-amber-400 shrink-0">
+                          <span className="font-mono text-[10px] text-[#0A8A68] dark:text-[#14C99A] shrink-0">
                             {preset.categoryLabel}
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-snug">
+                      <p className="text-[11px] text-[var(--sk-ink-muted)] line-clamp-2 leading-snug">
                         {preset.summary}
                       </p>
                     </button>
@@ -1248,7 +1248,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   if (!displayVal || (hasBuiltInStamp && !hasCustomLabel)) return null;
                   return (
                     <div
-                      className="absolute left-1/2 -translate-x-1/2 -bottom-4.5 px-1.5 py-0.25 rounded bg-zinc-950/85 text-amber-300 border border-amber-500/30 font-mono text-[9px] font-semibold whitespace-nowrap pointer-events-none shadow-sm"
+                      className="absolute left-1/2 -translate-x-1/2 -bottom-6 px-1.5 py-0.5 rounded bg-[#080B10]/90 text-[#E9AA4B] border border-[#E9AA4B]/35 font-mono text-[9px] font-semibold whitespace-nowrap pointer-events-none shadow-sm"
                     >
                       {displayVal}
                     </div>
@@ -1399,17 +1399,17 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
 
       {/* Bottom Contextual Component / Wire Inspector Bar (Organized Line by Line) */}
       {(selectedComp && selectedCompDef) || selectedWire ? (
-        <div className="shrink-0 z-20 px-3 sm:px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] max-h-[42dvh] overflow-y-auto bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] text-xs space-y-2">
+        <div className="shrink-0 z-20 px-3 sm:px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] max-h-[42dvh] overflow-y-auto bg-[var(--sk-surface)] border-t border-[var(--sk-border)] text-xs space-y-2">
           {selectedComp && selectedCompDef ? (
             <>
               {/* Row 1: Component Details + Rotate / Duplicate / Delete Actions */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  <span className="font-display font-semibold text-[var(--sk-ink)]">
                     {selectedCompDef.name}
                   </span>
-                  <span className="text-zinc-400">·</span>
-                  <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
+                  <span className="text-[var(--sk-ink-subtle)]">·</span>
+                  <span className="font-mono text-[11px] text-[#B86B11] dark:text-[#E9AA4B]">
                     {selectedCompDef.partNumber || selectedComp.id}
                   </span>
                 </div>
@@ -1418,7 +1418,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   <button
                     type="button"
                     onClick={() => onRotateComponent(selectedComp.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-200/80 dark:bg-[#1C2330] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="sk-btn-ghost inline-flex items-center gap-1 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <RotateCw className="w-3.5 h-3.5 shrink-0" />
                     Rotate
@@ -1426,7 +1426,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   <button
                     type="button"
                     onClick={() => onDuplicateComponent(selectedComp.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-200/80 dark:bg-[#1C2330] hover:bg-zinc-300 dark:hover:bg-[#273041] text-zinc-800 dark:text-zinc-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="sk-btn-ghost inline-flex items-center gap-1 px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5 shrink-0" />
                     Duplicate
@@ -1434,7 +1434,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteComponent(selectedComp.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-red-500/12 hover:bg-red-500/22 text-red-600 dark:text-red-400 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/12 hover:bg-red-500/22 border border-red-500/25 text-red-600 dark:text-red-400 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     Delete

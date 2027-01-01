@@ -315,53 +315,38 @@ export const LiveEditingScrollShow: React.FC<LiveEditingScrollShowProps> = ({
     <section
       ref={trackRef}
       aria-label="Sukartronics Live Editing Circuit and Firmware Showcase"
-      className="relative pt-4 sm:pt-6 pb-8 lg:pb-0 lg:h-[195vh]"
+      className="relative pt-10 sm:pt-14 pb-10 lg:pb-0 lg:h-[165vh]"
     >
-      <div className="lg:sticky lg:top-16 space-y-4">
-        {/* Top Hero Editorial Row with Live-Typed Eyebrow, Primary H1 & CTA */}
+      <div className="lg:sticky lg:top-20 space-y-5">
+        {/* Showcase Header Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5 max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-amber-700 dark:text-amber-400 min-h-[1.2rem]">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
-              <span>{displayedHeader}</span>
-              {!prefersReduced && typedHeaderChars < HEADER_TAG.length && (
-                <span
-                  aria-hidden="true"
-                  className="animate-caret-blink inline-block w-[6px] h-[13px] bg-amber-500"
-                />
-              )}
+          <div className="space-y-2 max-w-2xl">
+            <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#B86B11] dark:text-[#E9AA4B]">
+              {displayedHeader || HEADER_TAG}
             </p>
-            <h1
-              className="font-display font-bold tracking-tight text-zinc-950 dark:text-zinc-50 leading-[1.08] text-balance"
-              style={{ fontSize: 'clamp(1.65rem, 3.2vw, 2.75rem)' }}
+            <h2
+              className="font-display font-bold tracking-[-0.025em] text-[#111318] dark:text-[#F2F4F8] leading-[1.08] text-balance"
+              style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.35rem)' }}
             >
-              Design, wire, and compile embedded hardware in one workspace.
-            </h1>
-            <ScrollTypewriterLines
-              as="p"
-              text="Scroll down to watch three cursors draft, wire, and type Arduino C++ live."
-              accent="amber"
-              offsetStart="start 100%"
-              offsetEnd="start 40%"
-              ghostOpacity={0.28}
-              className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400"
-            />
+              Watch schematic capture and C++ firmware come alive together.
+            </h2>
+            <p className="text-sm text-[#525763] dark:text-[#9AA3B5]">
+              Scroll through the live bench sequence to see components snap, copper traces route, and Arduino code compile.
+            </p>
           </div>
 
-          <motion.button
+          <button
             type="button"
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.98 }}
             onClick={onLaunchWorkbench}
-            className="motion-btn-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-md shadow-amber-500/15 transition-colors whitespace-nowrap shrink-0 self-start md:self-end cursor-pointer"
+            className="sk-btn-ghost inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 self-start md:self-end cursor-pointer"
           >
-            <span>Launch Circuit Workbench</span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
-          </motion.button>
+            <span>Try Interactive Bench</span>
+            <ArrowRight className="w-4 h-4 shrink-0 text-[#C07114] dark:text-[#E9AA4B]" />
+          </button>
         </div>
 
-        {/* Main Interactive-Looking Live Editing Stage */}
-        <div className="relative rounded-2xl bg-[#0B0E14] border border-zinc-300/80 dark:border-[#242D3E] shadow-2xl overflow-hidden">
+        {/* Main Machined Studio Stage */}
+        <div className="relative rounded-[20px] bg-[#080B10] border border-white/[0.10] shadow-[0_32px_72px_-24px_rgba(0,0,0,0.65)] overflow-hidden">
           {/* Self-drawing SVG outer frame border */}
           <svg
             aria-hidden="true"
@@ -374,38 +359,39 @@ export const LiveEditingScrollShow: React.FC<LiveEditingScrollShowProps> = ({
               y="1"
               width="998"
               height="498"
-              rx="15"
+              rx="19"
               fill="none"
               stroke="url(#sk-live-frame)"
-              strokeWidth="2"
+              strokeWidth="1.6"
+              opacity="0.7"
               style={prefersReduced ? undefined : { pathLength: framePathLen }}
             />
             <defs>
               <linearGradient id="sk-live-frame" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="#14B8A6" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.9" />
+                <stop offset="0%" stopColor="#E9AA4B" stopOpacity="0.9" />
+                <stop offset="50%" stopColor="#14C99A" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#E9AA4B" stopOpacity="0.9" />
               </linearGradient>
             </defs>
           </svg>
 
-          {/* Subtle scroll-scrub progress hairline along the very top of the editor */}
-          <div className="h-[2.5px] w-full bg-zinc-900 overflow-hidden">
+          {/* Subtle scroll-scrub progress hairline */}
+          <div className="h-[2px] w-full bg-white/[0.04] overflow-hidden">
             <motion.div
               style={{ scaleX: prefersReduced ? 1 : progressBarScaleX, transformOrigin: '0% 50%' }}
-              className="h-full w-full bg-gradient-to-r from-amber-500 via-amber-400 to-teal-400"
+              className="h-full w-full bg-gradient-to-r from-[#E9AA4B] via-[#F2C777] to-[#14C99A]"
             />
           </div>
 
           {/* Editor Window Chrome Bar */}
-          <div className="px-4 py-2.5 bg-[#0F141E] border-b border-[#1E2636] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="px-4 py-2.5 bg-[#0E131B] border-b border-white/[0.08] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-                <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
               </div>
-              <span className="ml-2 text-xs font-mono text-zinc-300 truncate">
+              <span className="ml-1 text-xs font-mono text-zinc-300 truncate">
                 pulse_demo.ino — Sukartronics Studio
               </span>
             </div>
@@ -415,10 +401,10 @@ export const LiveEditingScrollShow: React.FC<LiveEditingScrollShowProps> = ({
                 {phaseLabel}
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-semibold border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border transition-colors ${
                   simActive
-                    ? 'bg-teal-500/20 border-teal-400/60 text-teal-300'
-                    : 'bg-zinc-800/80 border-zinc-700 text-zinc-400'
+                    ? 'bg-[#14C99A]/15 border-[#14C99A]/45 text-[#14C99A]'
+                    : 'bg-white/[0.04] border-white/10 text-zinc-400'
                 }`}
               >
                 {simActive ? (

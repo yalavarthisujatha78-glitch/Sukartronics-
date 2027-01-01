@@ -1092,7 +1092,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[var(--sk-bg)] text-[var(--sk-ink)]">
       <WorkspaceHeader
         projectName={projectName}
         isSavedProject={Boolean(activeProjectId)}
@@ -1122,7 +1122,7 @@ export default function App() {
       />
 
       {/* Mobile Section Tabs */}
-      <div className="lg:hidden flex items-center bg-[#FAF9F6] dark:bg-[#10141B] border-b border-zinc-200 dark:border-[#222936] shrink-0">
+      <div className="lg:hidden flex items-center bg-[var(--sk-surface)] border-b border-[var(--sk-border)] shrink-0">
         {(
           [
             { id: 'components', label: 'Parts', icon: <Layers className="w-3.5 h-3.5 shrink-0" /> },
@@ -1138,8 +1138,8 @@ export default function App() {
               onClick={() => setMobileSection(tab.id)}
               className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
                 active
-                  ? 'border-amber-500 text-amber-600 dark:text-amber-400'
-                  : 'border-transparent text-zinc-500 dark:text-zinc-400'
+                  ? 'border-[#E9AA4B] text-[#B86B11] dark:text-[#E9AA4B]'
+                  : 'border-transparent text-[var(--sk-ink-muted)]'
               }`}
             >
               {tab.icon}
@@ -1325,18 +1325,18 @@ export default function App() {
           <motion.div
             key="workbench-toast"
             role="status"
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            initial={{ opacity: 0, y: -12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-medium shadow-2xl border ${
+            exit={{ opacity: 0, y: -8, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-md whitespace-nowrap ${
               toast.kind === 'success'
-                ? 'bg-zinc-950 text-zinc-100 border-amber-500/40'
-                : 'bg-red-950 text-red-100 border-red-500/50'
+                ? 'bg-[#0D1118]/95 text-[#F2F4F8] border-[#E9AA4B]/40'
+                : 'bg-red-950/95 text-red-100 border-red-500/50'
             }`}
           >
             {toast.kind === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#14C99A] shrink-0" />
             ) : (
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
             )}
