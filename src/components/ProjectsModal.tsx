@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CIRCUIT_PRESETS } from '../data/presets';
 import { NewProjectBaseId, SavedProject } from '../types/circuit';
 import { NEW_PROJECT_BASES } from '../utils/projectStorage';
@@ -106,8 +107,6 @@ export const ProjectsModal: React.FC<ProjectsModalProps> = ({
     );
   }, [projects, search]);
 
-  if (!open) return null;
-
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = newName.trim() || `My Circuit ${projects.length + 1}`;
@@ -116,17 +115,29 @@ export const ProjectsModal: React.FC<ProjectsModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sukartronics-projects-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#12161F] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="projects-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sukartronics-projects-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+          onClick={onClose}
+        >
+          <motion.div
+            key="projects-modal-dialog"
+            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.75 }}
+            className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#12161F] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -516,7 +527,9 @@ export const ProjectsModal: React.FC<ProjectsModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

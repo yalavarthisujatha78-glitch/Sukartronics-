@@ -80,8 +80,8 @@ export const SIMULATOR_COMPARISON_ROWS: SimulatorComparisonRow[] = [
     falstad: 'URL hash or local text file',
   },
   {
-    feature: 'Circuit assistant (Telugu & English)',
-    sukartronics: 'Built-in bilingual Q&A & part placement',
+    feature: 'Built-in circuit assistant',
+    sukartronics: 'Interactive Q&A, ERC fixes & part placement',
     tinkercad: 'Not included',
     wokwi: 'Not included',
     falstad: 'Not included',
@@ -228,7 +228,7 @@ export const SOFTWARE_APPLICATION_JSONLD = {
   operatingSystem: 'Web Browser',
   browserRequirements: 'Requires HTML5 Canvas and JavaScript',
   isAccessibleForFree: true,
-  inLanguage: ['en', 'te'],
+  inLanguage: 'en',
   keywords:
     'online circuit simulator, free Arduino simulator, solderless breadboard simulator, NE555 simulator, 74HC595 simulator, Electrical Rule Check, Intel HEX export, BOM export',
   description:
@@ -239,7 +239,7 @@ export const SOFTWARE_APPLICATION_JSONLD = {
     'Arduino C++ simulation with live Serial Monitor, OLED, 16x2 LCD, servo, and sensor telemetry',
     '1,100+ electronic components with customizable resistance, capacitance, voltage, and reference designators',
     'Intel HEX-86 compilation, AVRDUDE CLI generator, Web Serial upload, JSON workspace, and CSV BOM export',
-    'Bilingual Telugu and English circuit assistant capable of placing components and wiring nets',
+    'Built-in AI circuit assistant capable of placing components, wiring nets, and updating Arduino C++ sketches',
   ],
   offers: {
     '@type': 'Offer',
@@ -652,7 +652,7 @@ export function renderStaticRouteMainHtml(routePath: string): string | null {
         <section style="margin-top: 1.75rem;">
           <h2 style="font-size: 1.3rem; margin-bottom: 0.5rem;">Choosing the Right Online Circuit Simulator</h2>
           <ul style="padding-left: 1.25rem; display: grid; gap: 0.45rem;">
-            <li><strong>Choose Sukartronics</strong> when you want zero-login prototyping across 170-, 400-, and 830-tie breadboards, live ERC warnings, Intel HEX / AVRDUDE / Web Serial flashing, CSV BOM export, local-first storage, or Telugu &amp; English circuit guidance.</li>
+            <li><strong>Choose Sukartronics</strong> when you want zero-login prototyping across 170-, 400-, and 830-tie breadboards, live ERC warnings, Intel HEX / AVRDUDE / Web Serial flashing, CSV BOM export, local-first storage, and interactive circuit guidance.</li>
             <li><strong>Choose Tinkercad Circuits</strong> for classroom management with Autodesk accounts and block-based beginner programming.</li>
             <li><strong>Choose Wokwi</strong> for deep cloud-compiled multi-architecture microcontroller firmware (ESP32, RP2040, STM32) and VS Code integration.</li>
             <li><strong>Choose Falstad Circuit</strong> for fast idealized analog waveform visualization and textbook schematic demos.</li>

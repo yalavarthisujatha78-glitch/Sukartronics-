@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ErcReport } from '../types/circuit';
 
 interface ErcHealthPanelProps {
@@ -24,16 +25,21 @@ export const ErcHealthPanel: React.FC<ErcHealthPanelProps> = ({
   onClose,
   onSelectComponent,
 }) => {
-  if (!open) return null;
-
   const isHealthy = report.issues.length === 0;
 
   return (
-    <aside
-      aria-label="Circuit Health and Electrical Rule Check"
-      className="absolute top-3 right-3 z-30 w-[min(360px,calc(100%-1.5rem))] max-h-[calc(100%-1.5rem)] flex flex-col rounded-xl border border-zinc-300 dark:border-[#2A3346] bg-[#FAF9F6]/97 dark:bg-[#10151E]/97 backdrop-blur-md shadow-2xl overflow-hidden"
-      onPointerDown={(e) => e.stopPropagation()}
-    >
+    <AnimatePresence>
+      {open && (
+        <motion.aside
+          key="erc-health-panel"
+          aria-label="Circuit Health and Electrical Rule Check"
+          initial={{ opacity: 0, x: 18, scale: 0.98 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          exit={{ opacity: 0, x: 14, scale: 0.98 }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          className="absolute top-3 right-3 z-30 w-[min(360px,calc(100%-1.5rem))] max-h-[calc(100%-1.5rem)] flex flex-col rounded-xl border border-zinc-300 dark:border-[#2A3346] bg-[#FAF9F6]/97 dark:bg-[#10151E]/97 backdrop-blur-md shadow-2xl overflow-hidden origin-top-right"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
       {/* Panel Header */}
       <div className="px-3.5 py-2.5 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -135,6 +141,8 @@ export const ErcHealthPanel: React.FC<ErcHealthPanelProps> = ({
           })
         )}
       </div>
-    </aside>
+        </motion.aside>
+      )}
+    </AnimatePresence>
   );
 };

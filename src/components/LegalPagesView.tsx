@@ -1,16 +1,25 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Bug,
+  CheckCircle2,
   Cpu,
   ExternalLink,
   Lightbulb,
   MessageSquareHeart,
   ShieldCheck,
 } from 'lucide-react';
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import { GuideInteractiveWidget } from './GuideInteractiveWidgets';
+import { EditorCursor, ScrollTypewriterLines } from './MotionPrimitives';
 import { COMPONENTS_CATALOG } from '../data/componentsCatalog';
 import {
   ADSENSE_PUBLISHER_ID,
@@ -32,46 +41,209 @@ export type WebpageSubPage =
   | { type: 'contact' }
   | { type: 'guide'; slug: string };
 
-export const SimulatorComparisonTable: React.FC = () => (
-  <div className="overflow-x-auto h-scroll-bar rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D]">
-    <table className="w-full min-w-[680px] text-left border-collapse text-xs sm:text-sm">
-      <thead>
-        <tr className="bg-zinc-100/90 dark:bg-[#131923] border-b border-zinc-200 dark:border-[#222936]">
-          <th className="px-4 py-3.5 font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
-            Capability
-          </th>
-          <th className="px-4 py-3.5 font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-            Sukartronics
-          </th>
-          <th className="px-4 py-3.5 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
-            Tinkercad Circuits
-          </th>
-          <th className="px-4 py-3.5 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
-            Wokwi
-          </th>
-          <th className="px-4 py-3.5 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
-            Falstad Circuit
-          </th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-zinc-200 dark:divide-[#222936]">
-        {SIMULATOR_COMPARISON_ROWS.map((row) => (
-          <tr key={row.feature}>
-            <td className="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
-              {row.feature}
-            </td>
-            <td className="px-4 py-3 text-zinc-900 dark:text-amber-100 font-medium bg-amber-500/5">
-              {row.sukartronics}
-            </td>
-            <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{row.tinkercad}</td>
-            <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{row.wokwi}</td>
-            <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">{row.falstad}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+export const SimulatorComparisonTable: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start 90%', 'end 40%'],
+  });
+
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.48,
+    restDelta: 0.0005,
+  });
+
+  const progressScaleX = useTransform(smooth, [0, 1], [0, 1]);
+
+  // 3 collaborative cursors gliding across the comparison matrix on scroll
+  const c1X = useTransform(smooth, [0, 0.35, 0.7, 1], ['8%', '32%', '26%', '34%']);
+  const c1Y = useTransform(smooth, [0, 0.35, 0.7, 1], ['12%', '36%', '68%', '86%']);
+
+  const c2X = useTransform(smooth, [0, 0.4, 0.75, 1], ['58%', '76%', '54%', '66%']);
+  const c2Y = useTransform(smooth, [0, 0.4, 0.75, 1], ['22%', '54%', '40%', '74%']);
+
+  const c3X = useTransform(smooth, [0, 0.3, 0.65, 1], ['84%', '36%', '42%', '31%']);
+  const c3Y = useTransform(smooth, [0, 0.3, 0.65, 1], ['18%', '24%', '58%', '84%']);
+
+  const cursorOpacity = useTransform(smooth, [0.02, 0.12, 0.94, 1], [0, 1, 1, 0.9]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative rounded-2xl p-[1.5px] overflow-hidden shadow-xl shadow-black/5 dark:shadow-black/35"
+    >
+      {/* Subtle rotating amber → teal border beam around the table */}
+      <div
+        aria-hidden="true"
+        className="kinetic-border-beam pointer-events-none absolute -inset-[65%] opacity-55 dark:opacity-75"
+      />
+
+      <div className="relative z-10 rounded-[14.5px] bg-[#FAF9F6] dark:bg-[#0D1119] overflow-hidden border border-zinc-200/80 dark:border-[#222936]">
+        {/* Top scroll progress bar */}
+        <div className="h-[2.5px] w-full bg-zinc-200/70 dark:bg-[#171E2B] overflow-hidden">
+          <motion.div
+            style={{
+              scaleX: prefersReduced ? 1 : progressScaleX,
+              transformOrigin: '0% 50%',
+            }}
+            className="h-full w-full bg-gradient-to-r from-amber-500 via-emerald-400 to-teal-400"
+          />
+        </div>
+
+        {/* Window-style comparison header strip */}
+        <div className="px-4 py-2.5 border-b border-zinc-200 dark:border-[#1E2636] bg-zinc-100/80 dark:bg-[#101520] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
+            <span>Live Simulator Matrix · {SIMULATOR_COMPARISON_ROWS.length} Criteria</span>
+          </div>
+          <span className="text-zinc-500 dark:text-zinc-400">
+            Hover any row to inspect differences
+          </span>
+        </div>
+
+        {/* Scrollable table canvas with 3 floating multiplayer cursors */}
+        <div className="relative">
+          <div className="overflow-x-auto h-scroll-bar">
+            <table className="w-full min-w-[720px] text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-zinc-100/70 dark:bg-[#121824] border-b border-zinc-200 dark:border-[#222936]">
+                  <th className="px-4 py-4 font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
+                    Capability
+                  </th>
+                  <th className="relative px-4 py-4 font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap bg-amber-500/10 dark:bg-amber-500/12 border-x border-amber-500/40">
+                    {/* Corner drafting anchor ticks on highlighted column */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-0 -left-[1px] w-2 h-2 border-t-2 border-l-2 border-amber-500"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-0 -right-[1px] w-2 h-2 border-t-2 border-r-2 border-amber-500"
+                    />
+                    <div className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span>Sukartronics</span>
+                    </div>
+                  </th>
+                  <th className="px-4 py-4 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+                    Tinkercad Circuits
+                  </th>
+                  <th className="px-4 py-4 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+                    Wokwi
+                  </th>
+                  <th className="px-4 py-4 font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
+                    Falstad Circuit
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200/80 dark:divide-[#1D2534]">
+                {SIMULATOR_COMPARISON_ROWS.map((row, idx) => (
+                  <motion.tr
+                    key={row.feature}
+                    initial={prefersReduced ? false : { opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: 0.42,
+                      delay: Math.min(idx * 0.04, 0.28),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="group transition-colors hover:bg-zinc-200/45 dark:hover:bg-[#161D2B]/90"
+                  >
+                    <td className="px-4 py-3.5 font-semibold text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
+                      <ScrollTypewriterLines
+                        as="span"
+                        text={row.feature}
+                        accent="amber"
+                        offsetStart="start 96%"
+                        offsetEnd="center 55%"
+                        ghostOpacity={0.22}
+                      />
+                    </td>
+                    <td className="px-4 py-3.5 text-zinc-950 dark:text-amber-50 font-medium bg-amber-500/[0.06] dark:bg-amber-500/[0.08] border-x border-amber-500/35 group-hover:bg-amber-500/12 transition-colors">
+                      <div className="flex items-start gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
+                        />
+                        <ScrollTypewriterLines
+                          as="span"
+                          text={row.sukartronics}
+                          accent="emerald"
+                          offsetStart="start 96%"
+                          offsetEnd="center 50%"
+                          ghostOpacity={0.2}
+                        />
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-zinc-600 dark:text-zinc-400">
+                      <ScrollTypewriterLines
+                        as="span"
+                        text={row.tinkercad}
+                        accent="teal"
+                        offsetStart="start 96%"
+                        offsetEnd="center 50%"
+                        ghostOpacity={0.22}
+                      />
+                    </td>
+                    <td className="px-4 py-3.5 text-zinc-600 dark:text-zinc-400">
+                      <ScrollTypewriterLines
+                        as="span"
+                        text={row.wokwi}
+                        accent="teal"
+                        offsetStart="start 96%"
+                        offsetEnd="center 50%"
+                        ghostOpacity={0.22}
+                      />
+                    </td>
+                    <td className="px-4 py-3.5 text-zinc-600 dark:text-zinc-400">
+                      <ScrollTypewriterLines
+                        as="span"
+                        text={row.falstad}
+                        accent="teal"
+                        offsetStart="start 96%"
+                        offsetEnd="center 50%"
+                        ghostOpacity={0.22}
+                      />
+                    </td>
+                  </motion.tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* 3 Live Collaborative Cursors gliding smoothly across the table on scroll */}
+          {!prefersReduced && (
+            <>
+              <motion.div
+                style={{ left: c1X, top: c1Y, opacity: cursorOpacity }}
+                className="pointer-events-none hidden sm:block absolute z-20 -translate-x-[2px] -translate-y-[2px]"
+              >
+                <EditorCursor label="Draft" color="amber" />
+              </motion.div>
+              <motion.div
+                style={{ left: c2X, top: c2Y, opacity: cursorOpacity }}
+                className="pointer-events-none hidden sm:block absolute z-20 -translate-x-[2px] -translate-y-[2px]"
+              >
+                <EditorCursor label="Compare" color="teal" />
+              </motion.div>
+              <motion.div
+                style={{ left: c3X, top: c3Y, opacity: cursorOpacity }}
+                className="pointer-events-none hidden sm:block absolute z-20 -translate-x-[2px] -translate-y-[2px]"
+              >
+                <EditorCursor label="Verify" color="emerald" />
+              </motion.div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface LegalPagesViewProps {
   page: Exclude<WebpageSubPage, { type: 'home' }>;
@@ -185,7 +357,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               <li>You wire 170-, 400-, or 830-tie breadboards and want live copper strip tracing.</li>
               <li>You want ERC warnings for LED resistors, decoupling caps, polarity, and MOSFET gates.</li>
               <li>You export Intel HEX binaries, AVRDUDE commands, Web Serial uploads, or CSV BOMs.</li>
-              <li>You prefer Telugu or English interactive guidance directly beside the canvas.</li>
+              <li>You want interactive circuit guidance directly beside the canvas.</li>
             </ul>
           </div>
           <div className="rounded-xl border border-zinc-200 dark:border-[#222936] bg-[#FAF9F6] dark:bg-[#11151D] p-6 space-y-2.5">

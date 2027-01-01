@@ -6,6 +6,7 @@
     --font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
     --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   html,
@@ -15,7 +16,7 @@
     min-height: 100dvh;
     width: 100%;
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   .font-display {
@@ -47,6 +48,138 @@
   }
 }
 
+@keyframes traceTravel {
+  0% {
+    stroke-dashoffset: 520;
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  84% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes traceTravelSlow {
+  0% {
+    stroke-dashoffset: 680;
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.8;
+  }
+  86% {
+    opacity: 0.8;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes waveScan {
+  0% {
+    stroke-dashoffset: 240;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes scopeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes gridDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-16px, -10px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes reticleBreathe {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes scanBeam {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(420%);
+    opacity: 0;
+  }
+}
+
+@keyframes marqueeLoop {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes viaPulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.95;
+  }
+}
+
 .animate-wire-flow {
   animation: wireFlow 0.75s linear infinite;
 }
@@ -55,6 +188,130 @@
   animation: rotorSpin 0.45s linear infinite;
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.animate-trace-travel {
+  stroke-dasharray: 96 424;
+  animation: traceTravel 4.2s var(--motion-ease-out) infinite;
+}
+
+.animate-trace-travel-alt {
+  stroke-dasharray: 76 604;
+  animation: traceTravelSlow 5.8s linear infinite;
+}
+
+.animate-wave-scan {
+  stroke-dasharray: 240;
+  animation: waveScan 4.2s linear infinite;
+}
+
+.animate-scope-scroll {
+  animation: scopeScroll 7s linear infinite;
+  will-change: transform;
+}
+
+.animate-scope-scroll-slow {
+  animation: scopeScroll 11s linear infinite;
+  will-change: transform;
+}
+
+.animate-grid-drift {
+  animation: gridDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-reticle {
+  transform-origin: center;
+  animation: reticleBreathe 3.2s ease-in-out infinite;
+}
+
+.animate-orbit-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbitSpin 26s linear infinite;
+}
+
+.animate-orbit-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: orbitSpin 18s linear infinite reverse;
+}
+
+.animate-scan-beam {
+  animation: scanBeam 5.6s var(--motion-ease-out) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-marquee {
+  animation: marqueeLoop 32s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+.animate-via-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: viaPulse 2.8s ease-in-out infinite;
+}
+
+/* Tactile motion-graphics button sheen (compositor transform only) */
+.motion-btn-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.motion-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.48),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.motion-btn-sheen:hover::after {
+  animation: sheenSweep 0.65s var(--motion-ease-out);
+}
+
+/* Subtle architectural blueprint dot-matrix background */
+.motion-blueprint-grid {
+  background-image:
+    radial-gradient(circle, rgba(24, 24, 27, 0.11) 1.1px, transparent 1.1px),
+    linear-gradient(to right, rgba(24, 24, 27, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px, 112px 112px, 112px 112px;
+}
+
+.dark .motion-blueprint-grid {
+  background-image:
+    radial-gradient(circle, rgba(245, 158, 11, 0.18) 1.1px, transparent 1.1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px, 112px 112px, 112px 112px;
+}
+
+/* Animated rotating border conic mask for hero frame */
+.kinetic-border-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 230deg,
+    rgba(245, 158, 11, 0.9) 285deg,
+    rgba(20, 184, 166, 0.9) 330deg,
+    transparent 360deg
+  );
+  animation: orbitSpin 8s linear infinite;
 }
 
 /* Precision engineering scrollbars */
@@ -111,3 +368,23 @@
   background: rgba(245, 158, 11, 0.6);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-trace-travel,
+  .animate-trace-travel-alt,
+  .animate-wave-scan,
+  .animate-scope-scroll,
+  .animate-scope-scroll-slow,
+  .animate-grid-drift,
+  .animate-reticle,
+  .animate-orbit-slow,
+  .animate-orbit-reverse,
+  .animate-scan-beam,
+  .animate-marquee,
+  .animate-via-pulse,
+  .kinetic-border-beam,
+  .animate-wire-flow,
+  .animate-rotor-spin,
+  .motion-btn-sheen:hover::after {
+    animation: none !important;
+  }
+}

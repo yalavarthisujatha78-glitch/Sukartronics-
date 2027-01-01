@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  CheckSquare,
   ChevronDown,
   Cpu,
   Download,
@@ -15,6 +16,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CIRCUIT_PRESETS, FEATURED_STARTER_CIRCUITS } from '../data/presets';
 
 interface WorkspaceHeaderProps {
@@ -36,6 +38,9 @@ interface WorkspaceHeaderProps {
   onOpenSupportModal: () => void;
   chatOpen: boolean;
   onToggleChat: () => void;
+  tasksOpen: boolean;
+  onToggleTasks: () => void;
+  tasksConnected?: boolean;
   onGoHome?: () => void;
 }
 
@@ -58,6 +63,9 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   onOpenSupportModal,
   chatOpen,
   onToggleChat,
+  tasksOpen,
+  onToggleTasks,
+  tasksConnected = false,
   onGoHome,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -204,7 +212,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               onClick={onToggleChat}
               aria-expanded={chatOpen}
               aria-controls="chat-container"
-              title="Open Circuit Chat assistant (Telugu & English)"
+              title="Open Circuit Chat assistant"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 chatOpen
                   ? 'bg-amber-500/20 border-amber-500/70 text-amber-800 dark:text-amber-300'
@@ -215,12 +223,35 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               <span>Circuit Chat</span>
             </button>
 
+            {/* Google Tasks Toggle (Docked in Header) */}
+            <button
+              type="button"
+              onClick={onToggleTasks}
+              aria-expanded={tasksOpen}
+              aria-controls="google-tasks-container"
+              title="Open Google Tasks bench checklist"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                tasksOpen
+                  ? 'bg-teal-500/20 border-teal-500/70 text-teal-800 dark:text-teal-300'
+                  : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-[#1B222E] border-zinc-300/80 dark:border-[#273040]'
+              }`}
+            >
+              <CheckSquare className="w-3.5 h-3.5 text-teal-500 shrink-0" />
+              <span>Tasks</span>
+              {tasksConnected && (
+                <span
+                  aria-label="Connected to Google Tasks"
+                  className="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"
+                />
+              )}
+            </button>
+
             {/* Primary Action 1: Compile C++ */}
             <button
               type="button"
               onClick={onCompile}
               title="Compile & verify C++ microcontroller code"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="motion-btn-sheen inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-sm active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Hammer className="w-3.5 h-3.5 shrink-0" />
               <span>Compile</span>
@@ -231,7 +262,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               type="button"
               onClick={onOpenFlashBuildModal}
               title="Open Flash & Build bridge (Intel HEX, AVRDUDE CLI, Web Serial USB Flash & BOM)"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`motion-btn-sheen inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 hasValidHex
                   ? 'bg-teal-600 hover:bg-teal-500 text-white border-teal-500/40 shadow-sm'
                   : 'bg-zinc-900 dark:bg-[#1B222E] hover:bg-zinc-800 dark:hover:bg-[#242D3C] text-zinc-100 border-teal-500/40'
@@ -311,18 +342,29 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       </header>
 
       {/* Centered Starter Circuits Modal Dialog (Always Opens in the Middle of the Screen) */}
-      {starterModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="starter-circuits-modal-title"
-          onClick={() => setStarterModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl border border-zinc-200 dark:border-[#262F3F] bg-[#FAF9F6] dark:bg-[#11151E] shadow-2xl overflow-hidden"
+      <AnimatePresence>
+        {starterModalOpen && (
+          <motion.div
+            key="starter-circuits-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="starter-circuits-modal-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setStarterModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-xs"
           >
+            <motion.div
+              key="starter-circuits-dialog"
+              initial={{ opacity: 0, scale: 0.95, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.75 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl border border-zinc-200 dark:border-[#262F3F] bg-[#FAF9F6] dark:bg-[#11151E] shadow-2xl overflow-hidden"
+            >
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-zinc-200 dark:border-[#222936] flex items-start justify-between gap-3 shrink-0">
               <div className="space-y-0.5">
@@ -425,9 +467,10 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

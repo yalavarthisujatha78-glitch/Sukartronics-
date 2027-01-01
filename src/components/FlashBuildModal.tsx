@@ -14,6 +14,7 @@ import {
   Usb,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CompileResult, PlacedComponent } from '../types/circuit';
 import {
   AVR_MCU_OPTIONS,
@@ -119,8 +120,6 @@ export const FlashBuildModal: React.FC<FlashBuildModalProps> = ({
     [bomRows]
   );
 
-  if (!open) return null;
-
   const copyText = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -162,19 +161,31 @@ export const FlashBuildModal: React.FC<FlashBuildModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="flash-build-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
-      onClick={() => {
-        if (!flashing) onClose();
-      }}
-    >
-      <div
-        className="w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#11151E] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="flash-build-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="flash-build-modal-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+          onClick={() => {
+            if (!flashing) onClose();
+          }}
+        >
+          <motion.div
+            key="flash-build-dialog"
+            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.75 }}
+            className="w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-xl bg-[#FAF9F6] dark:bg-[#11151E] border border-zinc-200 dark:border-[#262F3F] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-zinc-200 dark:border-[#222936] flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -613,7 +624,9 @@ export const FlashBuildModal: React.FC<FlashBuildModalProps> = ({
             </>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

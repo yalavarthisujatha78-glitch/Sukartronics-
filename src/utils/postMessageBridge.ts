@@ -1,4 +1,5 @@
 import { COMPONENT_MAP } from '../data/componentsCatalog';
+import { CIRCUIT_PRESETS } from '../data/presets';
 import { PlacedComponent, WireConnection } from '../types/circuit';
 
 const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,48}$/;
@@ -8,6 +9,7 @@ const MAX_COORD = 4000;
 const MIN_COORD = -2000;
 const MAX_STRING_PROP_LEN = 64;
 const MAX_PROPS_COUNT = 24;
+const MAX_CODE_LEN = 20000;
 
 export interface PlaceComponentParams {
   id?: string;
@@ -27,6 +29,23 @@ export interface ConnectWireParams {
   color?: string;
 }
 
+export interface RemoveComponentParams {
+  id: string;
+}
+
+export interface UpdateComponentPropsParams {
+  id: string;
+  props: Record<string, string | number | boolean>;
+}
+
+export interface SetArduinoCodeParams {
+  code: string;
+}
+
+export interface LoadStarterCircuitParams {
+  presetId: string;
+}
+
 export interface PostMessageResult {
   ok: boolean;
   action: string;
@@ -38,6 +57,10 @@ export interface PostMessageResult {
 export interface PostMessageBridgeHandlers {
   placeComponent: (params: PlaceComponentParams) => { ok: boolean; component?: PlacedComponent; error?: string };
   connectWire: (params: ConnectWireParams) => { ok: boolean; wire?: WireConnection; error?: string };
+  removeComponent?: (params: RemoveComponentParams) => { ok: boolean; removedId?: string; error?: string };
+  updateComponentProps?: (params: UpdateComponentPropsParams) => { ok: boolean; component?: PlacedComponent; error?: string };
+  setArduinoCode?: (params: SetArduinoCodeParams) => { ok: boolean; error?: string };
+  loadStarterCircuit?: (params: LoadStarterCircuitParams) => { ok: boolean; presetName?: string; error?: string };
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -218,7 +241,6 @@ export function attachPostMessageBridge(handlers: PostMessageBridgeHandlers): ()
     if (!isTrustedMessageSource(event)) return;
     const data = event.data;
     if (!isPlainObject(data)) return;
-    // Ignore our own acknowledgement messages and unrelated browser/ad frame messages
     if (data.source === 'sukartronics-workbench') return;
     if (typeof data.action !== 'string') return;
 
@@ -255,6 +277,87 @@ export function attachPostMessageBridge(handlers: PostMessageBridgeHandlers): ()
           event,
           res.ok
             ? { ok: true, action, requestId, data: res.wire }
+            : { ok: false, action, requestId, error: res.error }
+        );
+        break;
+      }
+      case 'remove_component': {
+        if (!handlers.removeComponent) {
+          sendReply(event, { ok: false, action, requestId, error: 'remove_component is not enabled.' });
+          return;
+        }
+        const id = isPlainObject(data.params) && typeof data.params.id === 'string' ? data.params.id.trim() : '';
+        if (!id || !SAFE_ID_PATTERN.test(id)) {
+          sendReply(event, { ok: false, action, requestId, error: 'Valid component id is required.' });
+          return;
+        }
+        const res = handlers.removeComponent({ id });
+        sendReply(
+          event,
+          res.ok
+            ? { ok: true, action, requestId, data: { removedId: res.removedId } }
+            : { ok: false, action, requestId, error: res.error }
+        );
+        break;
+      }
+      case 'update_component_props': {
+        if (!handlers.updateComponentProps) {
+          sendReply(event, { ok: false, action, requestId, error: 'update_component_props is not enabled.' });
+          return;
+        }
+        if (!isPlainObject(data.params)) {
+          sendReply(event, { ok: false, action, requestId, error: 'Invalid params object.' });
+          return;
+        }
+        const id = typeof data.params.id === 'string' ? data.params.id.trim() : '';
+        const props = sanitizeProps(data.params.props);
+        if (!id || !SAFE_ID_PATTERN.test(id) || !props) {
+          sendReply(event, { ok: false, action, requestId, error: 'Valid component id and props are required.' });
+          return;
+        }
+        const res = handlers.updateComponentProps({ id, props });
+        sendReply(
+          event,
+          res.ok
+            ? { ok: true, action, requestId, data: res.component }
+            : { ok: false, action, requestId, error: res.error }
+        );
+        break;
+      }
+      case 'set_arduino_code': {
+        if (!handlers.setArduinoCode) {
+          sendReply(event, { ok: false, action, requestId, error: 'set_arduino_code is not enabled.' });
+          return;
+        }
+        const code = isPlainObject(data.params) && typeof data.params.code === 'string' ? data.params.code : '';
+        if (!code.trim() || code.length > MAX_CODE_LEN) {
+          sendReply(event, { ok: false, action, requestId, error: 'Valid Arduino C++ code is required.' });
+          return;
+        }
+        const res = handlers.setArduinoCode({ code });
+        sendReply(
+          event,
+          res.ok
+            ? { ok: true, action, requestId, data: { updated: true } }
+            : { ok: false, action, requestId, error: res.error }
+        );
+        break;
+      }
+      case 'load_starter_circuit': {
+        if (!handlers.loadStarterCircuit) {
+          sendReply(event, { ok: false, action, requestId, error: 'load_starter_circuit is not enabled.' });
+          return;
+        }
+        const presetId = isPlainObject(data.params) && typeof data.params.presetId === 'string' ? data.params.presetId.trim() : '';
+        if (!presetId || !CIRCUIT_PRESETS.some((p) => p.id === presetId)) {
+          sendReply(event, { ok: false, action, requestId, error: `Unknown presetId: "${presetId.slice(0, 40)}".` });
+          return;
+        }
+        const res = handlers.loadStarterCircuit({ presetId });
+        sendReply(
+          event,
+          res.ok
+            ? { ok: true, action, requestId, data: { presetName: res.presetName } }
             : { ok: false, action, requestId, error: res.error }
         );
         break;

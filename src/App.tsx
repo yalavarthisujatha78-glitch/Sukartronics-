@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Code2, Cpu, Layers } from 'lucide-react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { CircuitCanvas } from './components/CircuitCanvas';
 import { CircuitChatPanel } from './components/CircuitChatPanel';
 import { CodeTab, CodeWorkbench } from './components/CodeWorkbench';
 import { ComponentLibrary } from './components/ComponentLibrary';
 import { FeedbackSupportModal } from './components/FeedbackSupportModal';
 import { FlashBuildModal, FlashBuildTab } from './components/FlashBuildModal';
+import { GoogleTasksPanel, TaskDraft } from './components/GoogleTasksPanel';
 import { ProjectsModal, ProjectsModalTab } from './components/ProjectsModal';
 import { SukartronicsWebpage } from './components/SukartronicsWebpage';
 import { WorkspaceHeader } from './components/WorkspaceHeader';
@@ -34,7 +36,11 @@ import {
 import {
   attachPostMessageBridge,
   ConnectWireParams,
+  LoadStarterCircuitParams,
   PlaceComponentParams,
+  RemoveComponentParams,
+  SetArduinoCodeParams,
+  UpdateComponentPropsParams,
 } from './utils/postMessageBridge';
 import {
   createSavedProjectRecord,
@@ -118,6 +124,9 @@ export default function App() {
   const [projectsModalTab, setProjectsModalTab] = useState<ProjectsModalTab>('projects');
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const [tasksConnected, setTasksConnected] = useState(false);
+  const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null);
   const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [flashModalTab, setFlashModalTab] = useState<FlashBuildTab>('flash');
   const [fitViewToken, setFitViewToken] = useState(0);
@@ -157,6 +166,43 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3600);
   }, []);
 
+  const handleToggleChat = useCallback(() => {
+    setChatOpen((prev) => {
+      const next = !prev;
+      if (next) setTasksOpen(false);
+      return next;
+    });
+  }, []);
+
+  const handleToggleTasks = useCallback(() => {
+    setTasksOpen((prev) => {
+      const next = !prev;
+      if (next) setChatOpen(false);
+      return next;
+    });
+  }, []);
+
+  const handleSendToTasks = useCallback((title: string, notes: string) => {
+    setTaskDraft({
+      id: `draft-${Date.now()}`,
+      title,
+      notes,
+    });
+    setChatOpen(false);
+    setTasksOpen(true);
+  }, []);
+
+  const handleConsumeTaskDraft = useCallback(() => {
+    setTaskDraft(null);
+  }, []);
+
+  const handleTasksNotify = useCallback(
+    (message: string, kind: 'success' | 'error') => {
+      showToast(kind, message);
+    },
+    [showToast]
+  );
+
   const [history, setHistory] = useState<CircuitHistoryState[]>([
     {
       components: initialConfig.components,
@@ -169,6 +215,7 @@ export default function App() {
   const wiresRef = useRef<WireConnection[]>(wires);
   const historyIndexRef = useRef<number>(historyIndex);
   const activeWireColorRef = useRef<string>(activeWireColor);
+  const selectedComponentIdRef = useRef<string | null>(selectedComponentId);
 
   useEffect(() => {
     componentsRef.current = components;
@@ -182,6 +229,9 @@ export default function App() {
   useEffect(() => {
     activeWireColorRef.current = activeWireColor;
   }, [activeWireColor]);
+  useEffect(() => {
+    selectedComponentIdRef.current = selectedComponentId;
+  }, [selectedComponentId]);
 
   const pushHistory = useCallback(
     (nextComponents: PlacedComponent[], nextWires: WireConnection[]) => {
@@ -488,6 +538,11 @@ export default function App() {
     [savedProjects, commitProjectsList, loadWorkspaceIntoWorkbench, showToast]
   );
 
+  const loadTemplateRef = useRef(handleLoadTemplate);
+  useEffect(() => {
+    loadTemplateRef.current = handleLoadTemplate;
+  }, [handleLoadTemplate]);
+
   const handleProjectNameChange = useCallback((name: string) => {
     setProjectName(name);
     setIsDirty(true);
@@ -742,8 +797,80 @@ export default function App() {
         showToast('success', `Connected ${fromComp.id}.${params.fromPinId} → ${toComp.id}.${params.toPinId}`);
         return { ok: true, wire: nextWire };
       },
+      removeComponent: (params: RemoveComponentParams) => {
+        const currentComps = componentsRef.current;
+        const target = currentComps.find((c) => c.id === params.id);
+        if (!target) {
+          return { ok: false, error: `Component "${params.id}" not found.` };
+        }
+        const nextComps = currentComps.filter((c) => c.id !== params.id);
+        const nextWires = wiresRef.current.filter(
+          (w) => w.fromComponentId !== params.id && w.toComponentId !== params.id
+        );
+        componentsRef.current = nextComps;
+        wiresRef.current = nextWires;
+        setComponents(nextComps);
+        setWires(nextWires);
+        if (selectedComponentIdRef.current === params.id) {
+          setSelectedComponentId(null);
+        }
+        setIsDirty(true);
+        pushHistory(nextComps, nextWires);
+        showToast('success', `Removed ${target.id}`);
+        return { ok: true, removedId: params.id };
+      },
+      updateComponentProps: (params: UpdateComponentPropsParams) => {
+        const currentComps = componentsRef.current;
+        const idx = currentComps.findIndex((c) => c.id === params.id);
+        if (idx === -1) {
+          return { ok: false, error: `Component "${params.id}" not found.` };
+        }
+        const updatedComp: PlacedComponent = {
+          ...currentComps[idx],
+          props: { ...currentComps[idx].props, ...params.props },
+        };
+        const nextComps = currentComps.map((c, i) => (i === idx ? updatedComp : c));
+        componentsRef.current = nextComps;
+        setComponents(nextComps);
+        setSelectedComponentId(updatedComp.id);
+        setIsDirty(true);
+        pushHistory(nextComps, wiresRef.current);
+        showToast('success', `Updated ${updatedComp.id}`);
+        return { ok: true, component: updatedComp };
+      },
+      setArduinoCode: (params: SetArduinoCodeParams) => {
+        setCode(params.code);
+        setIsDirty(true);
+        setActiveCodeTab('sketch');
+        setActiveView('workbench');
+        setMobileSection('code');
+        showToast('success', 'Updated Arduino C++ sketch');
+        return { ok: true };
+      },
+      loadStarterCircuit: (params: LoadStarterCircuitParams) => {
+        const preset = CIRCUIT_PRESETS.find((p) => p.id === params.presetId);
+        if (!preset) {
+          return { ok: false, error: `Starter circuit "${params.presetId}" not found.` };
+        }
+        loadTemplateRef.current(params.presetId, false);
+        setActiveView('workbench');
+        setMobileSection('workspace');
+        return { ok: true, presetName: preset.config.projectName };
+      },
     });
   }, [pushHistory, showToast]);
+
+  const handleApplyAiCode = useCallback(
+    (nextCode: string) => {
+      setCode(nextCode);
+      setIsDirty(true);
+      setActiveCodeTab('sketch');
+      setActiveView('workbench');
+      setMobileSection('code');
+      showToast('success', 'Applied C++ code to sketch editor');
+    },
+    [showToast]
+  );
 
   const handleUpdateWireColor = useCallback(
     (wireId: string, color: string) => {
@@ -909,7 +1036,7 @@ export default function App() {
 
   if (activeView === 'webpage') {
     return (
-      <>
+      <MotionConfig reducedMotion="user">
         <SukartronicsWebpage
           isDark={isDark}
           onToggleTheme={() => setIsDark((d) => !d)}
@@ -935,28 +1062,36 @@ export default function App() {
           activeProjectSummary={activeProjectSummary}
         />
 
-        {toast && (
-          <div
-            role="status"
-            className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-medium shadow-2xl border ${
-              toast.kind === 'success'
-                ? 'bg-zinc-950 text-zinc-100 border-amber-500/40'
-                : 'bg-red-950 text-red-100 border-red-500/50'
-            }`}
-          >
-            {toast.kind === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </div>
-        )}
-      </>
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              key="webpage-toast"
+              role="status"
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-medium shadow-2xl border ${
+                toast.kind === 'success'
+                  ? 'bg-zinc-950 text-zinc-100 border-amber-500/40'
+                  : 'bg-red-950 text-red-100 border-red-500/50'
+              }`}
+            >
+              {toast.kind === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              )}
+              <span>{toast.message}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </MotionConfig>
     );
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#F4F3EF] dark:bg-[#0B0E13] text-zinc-900 dark:text-zinc-100">
       <WorkspaceHeader
         projectName={projectName}
@@ -979,7 +1114,10 @@ export default function App() {
         onToggleTheme={() => setIsDark((d) => !d)}
         onOpenSupportModal={() => setSupportModalOpen(true)}
         chatOpen={chatOpen}
-        onToggleChat={() => setChatOpen((prev) => !prev)}
+        onToggleChat={handleToggleChat}
+        tasksOpen={tasksOpen}
+        onToggleTasks={handleToggleTasks}
+        tasksConnected={tasksConnected}
         onGoHome={() => setActiveView('webpage')}
       />
 
@@ -1148,33 +1286,65 @@ export default function App() {
         activeProjectSummary={activeProjectSummary}
       />
 
-      {/* Interactive Telugu & English Circuit Chat Assistant */}
+      {/* Interactive Circuit Chat Assistant */}
       <CircuitChatPanel
         open={chatOpen}
         onClose={() => setChatOpen(false)}
         projectName={projectName}
         components={components}
         wires={wires}
+        code={code}
+        ercReport={ercReport}
+        compileResult={compileResult}
+        serialLogs={serialLogs}
+        selectedComponentId={selectedComponentId}
+        activeCodeTab={activeCodeTab}
+        onApplyCode={handleApplyAiCode}
+        onSendToTasks={handleSendToTasks}
+      />
+
+      {/* Google Tasks Bench Checklist Drawer */}
+      <GoogleTasksPanel
+        open={tasksOpen}
+        onClose={() => setTasksOpen(false)}
+        projectName={projectName}
+        components={components}
+        wires={wires}
+        ercReport={ercReport}
+        compileResult={compileResult}
+        code={code}
+        incomingDraft={taskDraft}
+        onConsumeDraft={handleConsumeTaskDraft}
+        onNotify={handleTasksNotify}
+        onAuthChange={setTasksConnected}
       />
 
       {/* Non-Intrusive Feedback Toast */}
-      {toast && (
-        <div
-          role="status"
-          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-medium shadow-2xl border ${
-            toast.kind === 'success'
-              ? 'bg-zinc-950 text-zinc-100 border-amber-500/40'
-              : 'bg-red-950 text-red-100 border-red-500/50'
-          }`}
-        >
-          {toast.kind === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="workbench-toast"
+            role="status"
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-medium shadow-2xl border ${
+              toast.kind === 'success'
+                ? 'bg-zinc-950 text-zinc-100 border-amber-500/40'
+                : 'bg-red-950 text-red-100 border-red-500/50'
+            }`}
+          >
+            {toast.kind === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            )}
+            <span>{toast.message}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

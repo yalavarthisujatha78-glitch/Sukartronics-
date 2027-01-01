@@ -15,6 +15,7 @@ import {
   Trash2,
   Usb,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { CompileResult, SerialEntry, WorkspaceConfig } from '../types/circuit';
 import { FlashBuildTab } from './FlashBuildModal';
 
@@ -222,10 +223,10 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onTabChange(t.id)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-t-md border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`relative inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-t-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'border-amber-500 text-zinc-900 dark:text-zinc-50 bg-[#FAF9F6] dark:bg-[#10141B]'
-                    : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                    ? 'text-zinc-900 dark:text-zinc-50 bg-[#FAF9F6] dark:bg-[#10141B]'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
                 }`}
               >
                 {t.icon}
@@ -234,6 +235,13 @@ export const CodeWorkbench: React.FC<CodeWorkbenchProps> = ({
                   <span className="text-[10px] font-mono tabular-nums text-zinc-400">
                     ({t.count})
                   </span>
+                )}
+                {active && (
+                  <motion.span
+                    layoutId="code-workbench-tab"
+                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-amber-500 rounded-full"
+                  />
                 )}
               </button>
             );
