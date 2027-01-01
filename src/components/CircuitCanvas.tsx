@@ -687,13 +687,14 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
       {/* Top Instrument Simulation & Canvas Controls Bar */}
       <div className="shrink-0 z-20 px-3 py-2 bg-[var(--sk-surface)]/95 backdrop-blur-md border-b border-[var(--sk-border)]">
         <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
-          {/* Left: Simulation Playback Deck */}
-          <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+          {/* Left: Simulation Playback Deck (wraps cleanly so ERC Check is always visible) */}
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {!snapshot.running ? (
               <button
                 type="button"
+                id="run-simulation-btn"
                 onClick={onStartSim}
-                className="sk-btn-signal motion-btn-sheen inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                className="sk-btn-signal motion-btn-sheen inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                 <span>Run Simulation</span>
@@ -704,6 +705,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   type="button"
                   onClick={onRestartSim}
                   title="Restart Simulation"
+                  aria-label="Restart Simulation"
                   className="sk-btn-signal p-1.5 rounded-lg shrink-0 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -712,6 +714,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
                   type="button"
                   onClick={snapshot.paused ? onResumeSim : onPauseSim}
                   title={snapshot.paused ? 'Resume Simulation' : 'Pause Simulation'}
+                  aria-label={snapshot.paused ? 'Resume Simulation' : 'Pause Simulation'}
                   className="p-1.5 rounded-lg bg-[var(--sk-surface-inset)] border border-[var(--sk-border-strong)] hover:border-[#E9AA4B]/50 text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
                 >
                   {snapshot.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
@@ -729,7 +732,7 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
             )}
 
             {/* Recessed Chronograph Timer Readout */}
-            <div className="ml-1 flex items-center gap-2 text-xs font-mono tabular-nums text-[#B86B11] dark:text-[#E9AA4B] px-2.5 py-1 rounded-lg bg-[var(--sk-surface-inset)] border border-[var(--sk-border)] whitespace-nowrap shrink-0">
+            <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-[#B86B11] dark:text-[#E9AA4B] px-2.5 py-1 rounded-lg bg-[var(--sk-surface-inset)] border border-[var(--sk-border)] whitespace-nowrap shrink-0">
               <span>{formatSimTime(snapshot.elapsedMs)}</span>
               <span aria-hidden="true" className="opacity-35">·</span>
               <span className={`font-sans text-[11px] font-medium ${snapshot.running && !snapshot.paused ? 'text-[#0A8A68] dark:text-[#14C99A]' : 'text-[var(--sk-ink-muted)]'}`}>
@@ -741,29 +744,31 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
               type="button"
               onClick={onToggleAudio}
               title={audioEnabled ? 'Mute Piezo Audio' : 'Unmute Piezo Audio'}
-              className="p-1.5 rounded-lg text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
+              aria-label={audioEnabled ? 'Mute Piezo Audio' : 'Unmute Piezo Audio'}
+              className="p-1.5 rounded-lg border border-[var(--sk-border)] text-[var(--sk-ink-muted)] hover:bg-[var(--sk-surface-inset)] hover:text-[var(--sk-ink)] transition-colors shrink-0 cursor-pointer"
             >
               {audioEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
             </button>
 
-            {/* Bench-Ready Circuit Health / ERC Panel Toggle */}
+            {/* Bench-Ready Circuit Health / ERC Check Toggle — Always Visible & High Contrast */}
             <button
               type="button"
+              id="erc-check-toggle-btn"
               onClick={() => setErcPanelOpen((open) => !open)}
               title="Toggle Bench-Ready Electrical Rule Check (ERC) panel"
               aria-expanded={ercPanelOpen}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
                 ercReport.criticalCount > 0
                   ? ercPanelOpen
                     ? 'bg-red-600 text-white border-red-500'
-                    : 'bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/45 hover:bg-red-500/20'
+                    : 'bg-red-500/18 text-red-700 dark:text-red-300 border-red-500/55 hover:bg-red-500/28'
                   : ercReport.warningCount > 0
                   ? ercPanelOpen
-                    ? 'bg-amber-500 text-zinc-950 border-amber-400'
-                    : 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/45 hover:bg-amber-500/20'
+                    ? 'bg-[#E9AA4B] text-[#0B0D12] border-[#E9AA4B]'
+                    : 'bg-[#E9AA4B]/18 text-[#925008] dark:text-[#F2BC68] border-[#E9AA4B]/60 hover:bg-[#E9AA4B]/28'
                   : ercPanelOpen
-                  ? 'bg-teal-600 text-white border-teal-500'
-                  : 'bg-teal-500/10 text-teal-800 dark:text-teal-300 border-teal-500/35 hover:bg-teal-500/20'
+                  ? 'bg-[#0A8A68] text-white border-[#14C99A]'
+                  : 'bg-[#14C99A]/16 text-[#066B50] dark:text-[#14C99A] border-[#14C99A]/50 hover:bg-[#14C99A]/26'
               }`}
             >
               {ercReport.criticalCount > 0 ? (
@@ -775,14 +780,14 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
               )}
               <span className="tabular-nums">
                 {ercReport.issues.length === 0
-                  ? 'ERC OK'
-                  : `ERC: ${ercReport.issues.length}`}
+                  ? 'ERC Check · OK'
+                  : `ERC: ${ercReport.issues.length} ${ercReport.issues.length === 1 ? 'Issue' : 'Issues'}`}
               </span>
             </button>
           </div>
 
           {/* Right: Wire Color Selector + Canvas Precision Controls */}
-          <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--sk-surface-inset)] border border-[var(--sk-border)] shrink-0">
               <span className="hidden xl:inline text-[10.5px] text-[var(--sk-ink-subtle)] mr-0.5 whitespace-nowrap">Trace</span>
               {WIRE_COLORS.slice(0, 6).map((wc) => (
@@ -1902,11 +1907,11 @@ export const CircuitCanvas: React.FC<CircuitCanvasProps> = ({
           ) : null}
         </div>
       ) : (
-        <div className="shrink-0 z-20 px-3 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#FAF9F6] dark:bg-[#11151D] border-t border-zinc-200 dark:border-[#222936] flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+        <div className="shrink-0 z-20 px-3 sm:px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[var(--sk-surface)] border-t border-[var(--sk-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--sk-ink-subtle)]">
           <span>
             Long-press any component to move while staying wired · Click pins to route orthogonal traces · R rotates
           </span>
-          <span className="font-mono tabular-nums shrink-0">
+          <span className="font-mono tabular-nums shrink-0 text-[var(--sk-ink-muted)]">
             {components.length} parts · {wires.length} traces
           </span>
         </div>

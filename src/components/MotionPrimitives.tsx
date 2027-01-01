@@ -22,18 +22,24 @@ export const MOTION_SPRING = {
  */
 export const MotionScrollProgress: React.FC = () => {
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 240,
-    damping: 34,
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 200,
+    damping: 26,
     restDelta: 0.001,
   });
+  const sparkLeft = useTransform(smooth, [0, 1], ['0%', '100%']);
 
   return (
-    <motion.div
-      aria-hidden="true"
-      style={{ scaleX, transformOrigin: '0% 50%' }}
-      className="h-[2px] w-full bg-gradient-to-r from-[#E9AA4B] via-[#F2C777] to-[#14C99A]"
-    />
+    <div aria-hidden="true" className="relative h-[3px] w-full bg-[var(--sk-border)]/40">
+      <motion.div
+        style={{ scaleX: smooth, transformOrigin: '0% 50%' }}
+        className="h-full w-full bg-gradient-to-r from-[#0E8AA8] via-[#E9AA4B] to-[#14C99A]"
+      />
+      <motion.span
+        style={{ left: sparkLeft }}
+        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#14C99A] ring-2 ring-[#E9AA4B] shadow-[0_0_10px_rgba(20,201,154,0.8)]"
+      />
+    </div>
   );
 };
 
@@ -358,14 +364,14 @@ export const RevealStage: React.FC<RevealStageProps> = ({
   children,
   className = '',
   delay = 0,
-  y = 18,
+  y = 26,
 }) => {
   return (
     <motion.div
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y, scale: 0.96 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.52, delay, ease: MOTION_EASE }}
+      transition={{ type: 'spring', stiffness: 250, damping: 20, delay }}
       className={className}
     >
       {children}
@@ -390,29 +396,27 @@ export const HeroParallaxFrame: React.FC<HeroParallaxFrameProps> = ({
     target: frameRef,
     offset: ['start end', 'end start'],
   });
-  const y = useTransform(scrollYProgress, [0, 1], [-14, 18]);
-  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.05, 1.01, 1.06]);
+  const y = useTransform(scrollYProgress, [0, 1], [-16, 20]);
+  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.06, 1.01, 1.07]);
 
   return (
     <motion.div
       ref={frameRef}
-      initial={{ opacity: 0, y: 20, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.68, delay: 0.12, ease: MOTION_EASE }}
-      className={`group sk-bezel relative rounded-[20px] p-[1px] overflow-hidden ${className}`}
+      initial={{ opacity: 0, y: 26, scale: 0.94, rotate: -1.2 }}
+      animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 220, damping: 20, delay: 0.1 }}
+      className={`group sk-bezel relative rounded-[22px] p-[1.5px] overflow-hidden ${className}`}
     >
-      <div className="relative z-10 w-full h-full min-h-[280px] rounded-[19px] overflow-hidden bg-[#090C11]">
+      <div className="relative z-10 w-full h-full min-h-[280px] rounded-[20.5px] overflow-hidden bg-[#090C11]">
         <motion.div style={{ y, scale }} className="w-full h-full will-change-transform">
           {children}
         </motion.div>
 
-        {/* Subtle editorial vignette to ground the hardware macro photography */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06080C]/70 via-transparent to-[#06080C]/15"
         />
 
-        {/* Minimal hardware spec caption inside bottom-left */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-3 text-[11px] font-mono text-zinc-200/90"
@@ -437,7 +441,7 @@ interface KineticCardProps {
 }
 
 /**
- * Refined elevated card with pointer-tracked soft radial highlight and crisp lift.
+ * Bouncy cartoon-kinetic elevated card with spring entrance, tilt lift, and pointer sheen.
  */
 export const KineticCard: React.FC<KineticCardProps> = ({
   children,
@@ -466,32 +470,30 @@ export const KineticCard: React.FC<KineticCardProps> = ({
 
   return (
     <Component
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 28, scale: 0.94 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.48, delay, ease: MOTION_EASE }}
-      whileHover={{ y: -3, transition: { duration: 0.2, ease: MOTION_EASE } }}
+      transition={{ type: 'spring', stiffness: 260, damping: 19, delay }}
+      whileHover={{ y: -6, scale: 1.012, transition: { type: 'spring', stiffness: 380, damping: 18 } }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className={`sk-card-interactive relative overflow-hidden ${className}`}
     >
-      {/* Pointer-following brushed gold radial sheen */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
         style={{
           opacity: spot.active ? 1 : 0,
-          background: `radial-gradient(420px circle at ${spot.x}% ${spot.y}%, rgba(233, 170, 75, 0.09), rgba(20, 201, 154, 0.035) 45%, transparent 72%)`,
+          background: `radial-gradient(420px circle at ${spot.x}% ${spot.y}%, rgba(233, 170, 75, 0.11), rgba(20, 201, 154, 0.045) 45%, transparent 72%)`,
         }}
       />
-      {/* Hairline specular top highlight */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px z-20 transition-opacity duration-300"
         style={{
           opacity: spot.active ? 1 : 0.45,
           background: spot.active
-            ? `radial-gradient(220px circle at ${spot.x}% 0%, rgba(233, 170, 75, 0.72), transparent 80%)`
+            ? `radial-gradient(220px circle at ${spot.x}% 0%, rgba(233, 170, 75, 0.78), transparent 80%)`
             : 'linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)',
         }}
       />
@@ -506,7 +508,7 @@ interface KineticWaveformDividerProps {
 }
 
 /**
- * Minimal hairline waveform divider separating major editorial sections.
+ * Animated waveform divider with a playful zipping electron bead.
  */
 export const KineticWaveformDivider: React.FC<KineticWaveformDividerProps> = ({
   variant = 'pulse',
@@ -516,11 +518,12 @@ export const KineticWaveformDivider: React.FC<KineticWaveformDividerProps> = ({
     variant === 'square'
       ? 'M 0 16 H 520 V 8 H 548 V 24 H 576 V 8 H 604 V 16 H 1200'
       : 'M 0 16 H 540 L 558 16 L 569 6 L 582 26 L 594 11 L 604 16 H 1200';
+  const color = variant === 'square' ? '#14C99A' : '#E9AA4B';
 
   return (
     <div
       aria-hidden="true"
-      className={`relative w-full h-10 flex items-center overflow-hidden select-none ${className}`}
+      className={`relative w-full h-11 flex items-center overflow-hidden select-none ${className}`}
     >
       <div className="w-full h-px bg-[var(--sk-border)]" />
       <svg
@@ -531,13 +534,28 @@ export const KineticWaveformDivider: React.FC<KineticWaveformDividerProps> = ({
         <path
           d={wavePath}
           fill="none"
-          stroke={variant === 'square' ? '#14C99A' : '#E9AA4B'}
-          strokeWidth="1.4"
+          stroke={color}
+          strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="animate-wave-scan opacity-55 dark:opacity-70"
+          className="animate-wave-scan opacity-65 dark:opacity-80"
         />
       </svg>
+      <motion.span
+        initial={{ x: '-2%' }}
+        animate={{ x: '102%' }}
+        transition={{
+          duration: variant === 'square' ? 4.2 : 3.4,
+          repeat: Infinity,
+          ease: 'linear',
+        }}
+        className="pointer-events-none absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full shadow-lg"
+        style={{
+          left: 0,
+          backgroundColor: color,
+          boxShadow: `0 0 12px ${color}`,
+        }}
+      />
     </div>
   );
 };

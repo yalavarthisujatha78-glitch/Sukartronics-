@@ -29,6 +29,12 @@ import { AdBannerSlotData } from '../utils/adBannerStorage';
 import { AdSenseConfig } from '../utils/adsense';
 import { AnimatePresence, motion } from 'motion/react';
 import { AdBannerSlot } from './AdBannerSlot';
+import {
+  CartoonCharactersParade,
+  CartoonWorkflowReel,
+  LedSparkSvg,
+  TimerBotSvg,
+} from './CartoonMotionScenes';
 import { LegalPagesView, SimulatorComparisonTable, WebpageSubPage } from './LegalPagesView';
 import { LiveEditingScrollShow } from './LiveEditingScrollShow';
 import {
@@ -560,8 +566,29 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
                   </motion.div>
                 </div>
 
-                {/* Dominant Obsidian PCB Macro Showcase */}
-                <div className="lg:col-span-6">
+                {/* Dominant Obsidian PCB Macro Showcase with Playful Animated Buddies */}
+                <div className="lg:col-span-6 relative">
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ y: [0, -10, 0], rotate: [-4, 3, -4] }}
+                    transition={{ duration: 3.1, repeat: Infinity, ease: 'easeInOut' }}
+                    className="pointer-events-none hidden sm:flex absolute -top-8 -right-4 z-20 flex-col items-center"
+                  >
+                    <span className="px-2 py-0.5 rounded-full bg-[#14C99A] text-[#04130F] font-mono text-[10px] font-bold shadow-md mb-1">
+                      5V ON!
+                    </span>
+                    <LedSparkSvg className="w-14 h-18 drop-shadow-[0_10px_18px_rgba(20,201,154,0.4)]" />
+                  </motion.div>
+
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ y: [0, -7, 0], rotate: [3, -3, 3] }}
+                    transition={{ duration: 3.7, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                    className="pointer-events-none hidden sm:flex absolute -top-9 -left-5 z-20 flex-col items-center"
+                  >
+                    <TimerBotSvg className="w-16 h-16 drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)]" />
+                  </motion.div>
+
                   <HeroParallaxFrame className="w-full aspect-[16/11]">
                     {!heroImgError ? (
                       <img
@@ -626,6 +653,12 @@ export const SukartronicsWebpage: React.FC<SukartronicsWebpageProps> = ({
             </section>
 
             <KineticMarqueeStrip />
+
+            {/* INTERACTIVE CARTOON ELECTRONICS SQUAD */}
+            <CartoonCharactersParade />
+
+            {/* SCROLL-CHOREOGRAPHED CARTOON STORYBOARD REEL */}
+            <CartoonWorkflowReel onLaunchWorkbench={onLaunchWorkbench} />
 
             {/* LIVE INTERACTIVE EDITING SHOWCASE */}
             <LiveEditingScrollShow onLaunchWorkbench={onLaunchWorkbench} />
